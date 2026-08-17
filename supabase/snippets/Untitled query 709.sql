@@ -1,1 +1,0 @@
-Select * from public.diarias_realizadas
