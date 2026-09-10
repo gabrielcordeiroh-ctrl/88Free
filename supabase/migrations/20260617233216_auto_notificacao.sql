@@ -20,7 +20,7 @@ BEGIN
     END IF;
 
     -- Cenário 2: Contrato Cancelado
-    IF NEW.status_alocacao = 'cancelada' AND OLD.status_alocacao = 'confirmado' THEN
+    IF NEW.status_alocacao = 'cancelado' AND OLD.status_alocacao = 'confirmado' THEN
         INSERT INTO public.notificacoes (trabalhador_id, mensagem)
         VALUES (
             NEW.trabalhador_id, 

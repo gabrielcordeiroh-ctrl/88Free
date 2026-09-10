@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     full_name TEXT NOT NULL,
     cpf TEXT CONSTRAINT cpf_length CHECK (char_length(cpf) = 11) NOT NULL,
     phone TEXT NOT NULL,
+    email TEXT NOT NULL,
     localizacao TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );

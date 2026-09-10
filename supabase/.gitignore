@@ -1,6 +1,7 @@
 # Supabase
 .branches
 .temp
+schema_completo.sql
 
 # dotenvx
 .env.keys
