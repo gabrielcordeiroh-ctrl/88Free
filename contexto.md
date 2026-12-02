@@ -14,7 +14,7 @@ Papéis no app:
 
 ## Estado atual
 
-- Branch de trabalho `correcoes-e-novas-regras`, com as correções da revisão e as funcionalidades novas. Ainda não foi juntada à `main` em 2 de dezembro de 2026.
+- As correções da revisão e as funcionalidades novas entraram na `main` em 2 de dezembro de 2026 (merge da branch `correcoes-e-novas-regras`). As migrations novas ainda não foram aplicadas no projeto remoto do Supabase.
 - 122 verificações passam nos 6 testes de `supabase/snippets/`.
 - Pendente no app Flutter: adaptar o app às mudanças listadas em "Impacto no app" de `ALTERACOES_2026-12-02.md`.
 - Pendente fora do banco: job da API de clima, gateway de pagamento, PIX de saque, logística de uniforme e envio de push.
