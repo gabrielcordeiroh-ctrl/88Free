@@ -1,6 +1,6 @@
-# Contexto do projeto 88Free para o Claude Code
+# Contexto do projeto 88Free para agentes de IA
 
-Este arquivo resume o projeto, as decisões já tomadas e as convenções de trabalho. Leia antes de qualquer tarefa neste repositório. A referência completa do banco está em `Documentação_88_free/DOCUMENTACAO_BANCO_88FREE.md` e o histórico da revisão de dezembro em `Documentação_88_free/ALTERACOES_2026-12-02.md`.
+Este arquivo resume o projeto, as decisões já tomadas e as convenções de trabalho. Vale para qualquer agente e qualquer modelo (Claude Code, Codex, Cursor, Copilot e outros). Leia antes de cada tarefa neste repositório e siga as seções "Fluxo de trabalho", "Front-end", "Qualidade e observabilidade" e "Redação" antes de cada ação. A referência completa do banco está em `Documentação_88_free/DOCUMENTACAO_BANCO_88FREE.md` e o histórico da revisão de dezembro em `Documentação_88_free/ALTERACOES_2026-12-02.md`.
 
 ## Projeto
 
@@ -95,8 +95,34 @@ Todo texto (documentação, mensagens de commit, comentários longos, respostas 
 - Sem "não apenas X, mas também Y", sem trios de adjetivos, sem gerúndio no fim da frase, sem "é importante notar", sem atribuições vagas.
 - Frases curtas, números concretos e o mesmo termo repetido em vez de sinônimos.
 
-## Git
+## Fluxo de trabalho
 
-- Repositório: https://github.com/gabrielcordeiroh-ctrl/88Free
-- Trabalhar em branch, nunca direto na `main`.
-- Commit e push só quando o usuário pedir.
+Repositório: https://github.com/gabrielcordeiroh-ctrl/88Free. Toda tarefa passa por issue e pull request. O merge na `main` é o que libera o deploy.
+
+1. Antes de começar, crie uma issue no GitHub para a tarefa, com um dos rótulos `correção`, `melhoria` ou `nova função`. A issue descreve o problema ou o objetivo, os critérios de aceite e os arquivos afetados. Uma issue por tarefa.
+2. Crie uma branch a partir da `main` atualizada com o nome `tipo/numero-descricao`, por exemplo `correcao/12-saldo-negativo`, `melhoria/15-indice-vagas` ou `funcao/18-chat`.
+3. Faça os commits na branch. Nunca faça commit direto na `main`.
+4. Abra um pull request para a `main`. A descrição menciona a issue com `Closes #numero`, resume a mudança, lista os testes rodados e aponta o impacto no app e no deploy (migration nova, variável de ambiente, passo manual).
+5. O merge só acontece depois de testes e verificações passando e com aprovação do usuário.
+6. Mudança no banco remoto (`supabase db push`) só depois do merge e com confirmação do usuário.
+
+Com o GitHub CLI (`gh`) os comandos são `gh issue create --label "<rótulo>"` e `gh pr create --base main --body "Closes #<numero> ..."`. Sem o `gh` autenticado, peça ao usuário para rodar `gh auth login`. Se não for possível usar issue e PR, diga isso ao usuário antes de seguir por outro caminho.
+
+## Front-end
+
+Estas regras valem para o app e para qualquer interface do sistema.
+
+- Siga os princípios de movimento do repositório https://github.com/kyzelantos/design-principles (skill "motion principles"). Leia o repositório antes de criar ou alterar uma tela.
+- Toda tela e todo componente que carrega dados tem skeleton enquanto espera.
+- Listas, imagens e telas fora da primeira dobra usam carregamento sob demanda (lazy loading).
+- Todo elemento tem animação de entrada, de saída, de carregamento e de progresso, suave e coerente com os princípios de movimento.
+- Respeite a preferência de movimento reduzido do sistema operacional.
+
+## Qualidade e observabilidade
+
+Adote o que a tarefa pedir, e registre na issue o que foi incluído:
+
+- Observabilidade: Sentry, Datadog, New Relic ou OpenTelemetry para erros, logs, métricas e traces.
+- Lint e arquitetura: arch-contract para regras de dependência entre camadas, Biome para lint e formatação, commitlint para mensagens de commit, Knip para código e dependências sem uso, Stryker para teste de mutação.
+- Testes: unitários e de integração em toda regra nova, end-to-end com Playwright nos fluxos principais, cobertura publicada no Codecov.
+- No banco, os testes ficam em `supabase/snippets/` (ver "Testes").
