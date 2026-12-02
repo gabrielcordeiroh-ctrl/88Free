@@ -153,4 +153,19 @@ SELECT pg_temp.espera_erro(
     $sql$INSERT INTO public.notificacoes (trabalhador_id, mensagem) VALUES ('11111111-1111-1111-1111-111111111111', 'falsa')$sql$,
     'permission denied', 'app não insere notificação');
 
+-- GRANTs de tabela explícitos (migration 20261202000600_grants_tabelas.sql).
+SELECT pg_temp.como(NULL);
+SELECT pg_temp.confere(has_table_privilege('authenticated', 'public.vagas', 'SELECT'),
+    'authenticated lê vagas');
+SELECT pg_temp.confere(has_table_privilege('anon', 'public.funcoes', 'SELECT'),
+    'anon lê funcoes');
+SELECT pg_temp.confere(NOT has_table_privilege('authenticated', 'public.receitas_plataforma', 'SELECT'),
+    'authenticated não lê receitas_plataforma');
+SELECT pg_temp.confere(NOT has_table_privilege('anon', 'public.estabelecimentos', 'INSERT'),
+    'anon não insere estabelecimento');
+SELECT pg_temp.confere(NOT has_table_privilege('authenticated', 'public.profiles', 'DELETE'),
+    'authenticated não apaga perfil');
+SELECT pg_temp.confere(has_table_privilege('service_role', 'public.receitas_plataforma', 'INSERT'),
+    'service_role escreve em receitas_plataforma');
+
 ROLLBACK;
