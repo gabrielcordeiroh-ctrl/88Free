@@ -1,0 +1,4 @@
+Always respond in Portuguese (pt-BR).
+You are working on the backend of the 88Free project (Supabase / PostgreSQL).
+Follow the strict business rules defined in database triggers and migrations.
+Read contexto.md and AGENTS.md before any task. They define the Issue, branch and PR workflow and the writing guide.

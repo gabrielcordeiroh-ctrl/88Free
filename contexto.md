@@ -94,9 +94,32 @@ Todo texto (documentação, mensagens de commit, comentários longos, respostas 
 - Palavras proibidas: crucial, essencial, fundamental, robusto, inovador, significativo, abrangente, eficiente, poderoso, valioso, cenário e panorama no sentido figurado, destacar, ressaltar, potencializar, contribuir para, além disso, adicionalmente, portanto, contudo, notavelmente, garantir, insight, sinergia.
 - Sem "não apenas X, mas também Y", sem trios de adjetivos, sem gerúndio no fim da frase, sem "é importante notar", sem atribuições vagas.
 - Frases curtas, números concretos e o mesmo termo repetido em vez de sinônimos.
+- Usar "é", "são", "tem" em vez de "serve como", "atua como", "representa um marco", "possui", "destaca-se como".
+- Sem saudação ou despedida de carta. Prosa em vez de lista quando a lista tiver poucos itens.
 
-## Git
+## Git, Issues e PRs
 
 - Repositório: https://github.com/gabrielcordeiroh-ctrl/88Free
-- Trabalhar em branch, nunca direto na `main`.
-- Commit e push só quando o usuário pedir.
+- Toda tarefa (correção, melhoria ou nova função) tem uma Issue no GitHub antes do início do trabalho. A Issue leva o rótulo `bug` (correção), `enhancement` (melhoria), `nova-funcao` ou `documentation` e descreve o problema, a regra de negócio envolvida e o critério de aceite.
+- Cada Issue tem uma branch própria a partir da `main`, com o nome `tipo/N-descricao-curta` (ex.: `fix/12-saldo-negativo`, `feat/15-pix-saque`, `docs/18-fluxo-prs`). Nunca trabalhar direto na `main`.
+- A entrega vai por Pull Request para a `main`. A descrição do PR menciona a Issue com `Closes #N`, resume a mudança e lista os testes rodados. O deploy (aplicar migrations no Supabase remoto) só ocorre depois do merge do PR.
+- Mensagens de commit citam a Issue (`#N`).
+- Commit, push, abertura de PR e merge só quando o usuário pedir.
+- Sem a CLI `gh` disponível, o agente escreve o texto da Issue e do PR para o usuário criar no site.
+
+## App Flutter (front)
+
+O app não está neste repositório, mas as regras valem para qualquer agente que trabalhe nele:
+
+- Seguir os princípios de movimento da skill `design-principles` (github.com/kyzelantos/design-principles).
+- Toda tela e todo componente que carrega dados tem skeleton durante o carregamento, carregamento sob demanda (lazy loading) de listas e imagens e animação de entrada, saída e progresso.
+
+## Qualidade e observabilidade
+
+Quando o código pedir, o projeto adota:
+
+- Observabilidade: Sentry para erros e OpenTelemetry para traces. Datadog ou New Relic só com decisão do usuário, por custo.
+- Lint e análise estática: Biome e Knip em código TypeScript (Edge Functions), `flutter analyze` com regras estritas no app e checagem de contrato de arquitetura (arch-contract) entre camadas.
+- Testes: testes SQL de `supabase/snippets/` no banco, testes unitários e de integração no app, Playwright para fluxos end-to-end em interface web, Stryker para teste de mutação e Codecov para cobertura no CI.
+
+Ferramenta nova entra por Issue e PR próprios, como qualquer tarefa.
