@@ -15,7 +15,7 @@ Papéis no app:
 ## Estado atual
 
 - As correções da revisão e as funcionalidades novas entraram na `main` em 2 de dezembro de 2026 (merge da branch `correcoes-e-novas-regras`). As migrations novas ainda não foram aplicadas no projeto remoto do Supabase.
-- 122 verificações passam nos 6 testes de `supabase/snippets/`.
+- 128 verificações passam nos 6 testes de `supabase/snippets/`.
 - Pendente no app Flutter: adaptar o app às mudanças listadas em "Impacto no app" de `ALTERACOES_2026-12-02.md`.
 - Pendente fora do banco: job da API de clima, gateway de pagamento, PIX de saque, logística de uniforme e envio de push.
 
@@ -61,6 +61,7 @@ Não rodar `supabase db reset` nem `supabase db push` sem pedir confirmação ao
 
 - `interno.eh_cliente()` compara `current_user` com `anon` e `authenticated` para separar comando do app de comando do sistema. Ela não pode ser `SECURITY DEFINER`, senão sempre devolve falso. Triggers que usam essa distinção também não podem ser `SECURITY DEFINER` (ex.: `calcular_valores_vaga`, `cancelar_alocacao_da_vaga`).
 - A escrita do app é limitada por GRANT de coluna, além do RLS. Ao criar coluna que o app escreve, conceda o GRANT dela.
+- Tabela ou view nova em `public` precisa de GRANT explícito (`SELECT` para `anon` e `authenticated`, `ALL` para `service_role`). A partir da imagem `supabase/postgres` 17.6.1.134, o privilégio padrão não dá mais `SELECT` nem escrita a esses papéis. Ver `20261202000600_grants_tabelas.sql`.
 - Ordem de execução no INSERT: triggers BEFORE (em ordem alfabética do nome), depois o WITH CHECK do RLS, depois as UNIQUE. Por isso uma checagem de "aceitar em nome próprio" fica também na trigger `validar_nova_alocacao`, para o erro certo aparecer primeiro.
 - `valor_pagamento` é só o valor do trabalhador. Taxa de urgência, adicional de clima e hora extra ficam em colunas próprias. Receita da 88Free vai para `receitas_plataforma`.
 - Saldo = `entrada_diaria` + `adicional_clima` + `hora_extra` + `estorno` − `saque` − `taxa` (`interno.saldo_trabalhador`). Débitos são serializados com `pg_advisory_xact_lock` por trabalhador.
