@@ -22,7 +22,7 @@ Atualizado em 3 de dezembro de 2026.
 - Nenhuma migration de dezembro (`20261202000000` a `20261202000600`) foi aplicada no projeto remoto do Supabase. Isso é a Issue #5. Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
 - PR #2 (Issue #1, fluxo de Issues e PRs para agentes) aberto, sem merge.
 - Issues abertas: #4 (app Flutter), #5 (migrations no remoto), #6 a #10 (clima, gateway de pagamento, PIX de saque, uniforme e push, que esperam a escolha de provedor pelo usuário), #11 (premissas dos parâmetros) e #12 (`ENDPOINTS_PLAN.md` e SQL solto).
-- Os arquivos da Issue #12 (`Documentação_88_free/ENDPOINTS_PLAN.md`, `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql`) existem só no computador de casa do usuário, fora do Git.
+- Os arquivos da Issue #12 (`Documentação_88_free/ENDPOINTS_PLAN.md`, `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql`) estão no Git só para revisão. Eles não seguem as convenções deste arquivo (sem `SET search_path = ''`, status e nomes que não existem no schema atual) e ficam fora de `supabase/migrations/`, então não são aplicados. Não aplicar antes da revisão da Issue #12.
 - Pendente no app Flutter: adaptar o app às mudanças listadas em "Impacto no app" de `ALTERACOES_2026-12-02.md`.
 - Pendente fora do banco: job da API de clima, gateway de pagamento, PIX de saque, logística de uniforme e envio de push.
 
