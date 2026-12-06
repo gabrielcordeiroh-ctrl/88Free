@@ -14,13 +14,15 @@ Papéis no app:
 
 ## Estado atual
 
-Atualizado em 3 de dezembro de 2026.
+Atualizado em 6 de dezembro de 2026.
 
 - As correções da revisão e as funcionalidades novas entraram na `main` em 2 de dezembro de 2026 (merge da branch `correcoes-e-novas-regras`).
 - O PR #14 entrou na `main` em 2 de dezembro de 2026 e fechou as Issues #3 (índice em `vagas.funcao_id`) e #13 (GRANTs de tabela explícitos).
 - 128 verificações passam nos 6 testes de `supabase/snippets/`, depois de `supabase db reset` com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134.
 - Nenhuma migration de dezembro (`20261202000000` a `20261202000600`) foi aplicada no projeto remoto do Supabase. Isso é a Issue #5. Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
-- PR #2 (Issue #1, fluxo de Issues e PRs para agentes) aberto, sem merge.
+- O PR #2 entrou na `main` em 5 de dezembro de 2026 e fechou a Issue #1 (fluxo de Issues e PRs para agentes). As regras dele estão na seção "Git, Issues e PRs".
+- O PR #15 entrou na `main` em 5 de dezembro de 2026 com esta seção atualizada e os arquivos da Issue #12.
+- Nenhum PR aberto.
 - Issues abertas: #4 (app Flutter), #5 (migrations no remoto), #6 a #10 (clima, gateway de pagamento, PIX de saque, uniforme e push, que esperam a escolha de provedor pelo usuário), #11 (premissas dos parâmetros) e #12 (`ENDPOINTS_PLAN.md` e SQL solto).
 - Os arquivos da Issue #12 (`Documentação_88_free/ENDPOINTS_PLAN.md`, `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql`) estão no Git só para revisão. Eles não seguem as convenções deste arquivo (sem `SET search_path = ''`, status e nomes que não existem no schema atual) e ficam fora de `supabase/migrations/`, então não são aplicados. Não aplicar antes da revisão da Issue #12.
 - Pendente no app Flutter: adaptar o app às mudanças listadas em "Impacto no app" de `ALTERACOES_2026-12-02.md`.
