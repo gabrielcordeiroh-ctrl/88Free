@@ -17,7 +17,7 @@ Papéis no app:
 Atualizado em 10 de dezembro de 2026.
 
 - Branch `feat/36-alinhamento-documento` (Issue #36, ainda sem commit) alinha o banco ao documento oficial do MVP: taxa de intermediação de 15% retida do valor-base, taxa de urgência repassada ao trabalhador, seguro de acidentes por turno, estado online do trabalhador (Issue #25) e match com broadcast da vaga nova para os candidatos online (decisão da Issue #29). Migrations `20261210000000` a `20261210000300` e teste `teste_07_taxa_seguro_match.sql`.
-- Os documentos internos recebidos dos sócios (PDF de alinhamento e planilha de acompanhamento na raiz do repositório) não vão para o Git. Eles estão em `.git/info/exclude` nesta máquina.
+- O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento enviada aos sócios (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
 
 - As correções da revisão e as funcionalidades novas entraram na `main` em 2 de dezembro de 2026 (merge da branch `correcoes-e-novas-regras`).
 - O PR #14 entrou na `main` em 2 de dezembro de 2026 e fechou as Issues #3 (índice em `vagas.funcao_id`) e #13 (GRANTs de tabela explícitos).
