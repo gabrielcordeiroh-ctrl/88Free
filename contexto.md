@@ -1,6 +1,6 @@
 # Contexto do projeto 88Free para o Claude Code
 
-Este arquivo resume o projeto, as decisões já tomadas e as convenções de trabalho. Leia antes de qualquer tarefa neste repositório. A referência completa do banco está em `Documentação_88_free/DOCUMENTACAO_BANCO_88FREE.md` e o histórico da revisão de dezembro em `Documentação_88_free/ALTERACOES_2026-12-02.md`.
+Este arquivo resume o projeto, as decisões já tomadas e as convenções de trabalho. Leia antes de qualquer tarefa neste repositório. A referência completa do banco está em `Documentação_88_free/DOCUMENTACAO_BANCO_88FREE.md`. O histórico da revisão de dezembro está em `Documentação_88_free/ALTERACOES_2026-12-02.md`, e o do alinhamento com o documento oficial do MVP em `Documentação_88_free/ALTERACOES_2026-12-10.md`.
 
 ## Projeto
 
@@ -14,7 +14,10 @@ Papéis no app:
 
 ## Estado atual
 
-Atualizado em 6 de dezembro de 2026.
+Atualizado em 10 de dezembro de 2026.
+
+- Branch `feat/36-alinhamento-documento` (Issue #36, ainda sem commit) alinha o banco ao documento oficial do MVP: taxa de intermediação de 15% retida do valor-base, taxa de urgência repassada ao trabalhador, seguro de acidentes por turno, estado online do trabalhador (Issue #25) e match com broadcast da vaga nova para os candidatos online (decisão da Issue #29). Migrations `20261210000000` a `20261210000300` e teste `teste_07_taxa_seguro_match.sql`.
+- Os documentos internos recebidos dos sócios (PDF de alinhamento e planilha de acompanhamento na raiz do repositório) não vão para o Git. Eles estão em `.git/info/exclude` nesta máquina.
 
 - As correções da revisão e as funcionalidades novas entraram na `main` em 2 de dezembro de 2026 (merge da branch `correcoes-e-novas-regras`).
 - O PR #14 entrou na `main` em 2 de dezembro de 2026 e fechou as Issues #3 (índice em `vagas.funcao_id`) e #13 (GRANTs de tabela explícitos).
@@ -40,6 +43,10 @@ Atualizado em 6 de dezembro de 2026.
 | `supabase/migrations/20261202000400_financeiro_saque_uniforme.sql` | Saldo, saque, uniforme, fechamento da diária |
 | `supabase/migrations/20261202000500_indice_vagas_funcao.sql` | Índice em `vagas.funcao_id` |
 | `supabase/migrations/20261202000600_grants_tabelas.sql` | GRANTs de tabela explícitos no schema `public` |
+| `supabase/migrations/20261210000000_tipos_alinhamento.sql` | Valores de enum do alinhamento (Issue #36) |
+| `supabase/migrations/20261210000100_taxa_intermediacao.sql` | Taxa de intermediação de 15% e repasse da urgência |
+| `supabase/migrations/20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
+| `supabase/migrations/20261210000300_match.sql` | Perfil técnico, disponibilidade e match |
 | `supabase/seed.sql` | Seed local (usuários com senha `senha123`) |
 | `supabase/snippets/teste_0N_*.sql` | Testes em SQL |
 
@@ -74,14 +81,17 @@ Não rodar `supabase db reset` nem `supabase db push` sem pedir confirmação ao
 - A escrita do app é limitada por GRANT de coluna, além do RLS. Ao criar coluna que o app escreve, conceda o GRANT dela.
 - Tabela ou view nova em `public` precisa de GRANT explícito (`SELECT` para `anon` e `authenticated`, `ALL` para `service_role`). A partir da imagem `supabase/postgres` 17.6.1.134, o privilégio padrão não dá mais `SELECT` nem escrita a esses papéis. Ver `20261202000600_grants_tabelas.sql`.
 - Ordem de execução no INSERT: triggers BEFORE (em ordem alfabética do nome), depois o WITH CHECK do RLS, depois as UNIQUE. Por isso uma checagem de "aceitar em nome próprio" fica também na trigger `validar_nova_alocacao`, para o erro certo aparecer primeiro.
-- `valor_pagamento` é só o valor do trabalhador. Taxa de urgência, adicional de clima e hora extra ficam em colunas próprias. Receita da 88Free vai para `receitas_plataforma`.
-- Saldo = `entrada_diaria` + `adicional_clima` + `hora_extra` + `estorno` − `saque` − `taxa` (`interno.saldo_trabalhador`). Débitos são serializados com `pg_advisory_xact_lock` por trabalhador.
+- Taxa de intermediação: 15% (`taxa_intermediacao_percentual`) retidos do valor-base de toda diária. É a única receita da 88Free por diária, além da retenção de clima. O percentual fica gravado na vaga na publicação e não tem desconto de uniformizado. Fonte: documento oficial de alinhamento do MVP.
+- `valor_pagamento` é o valor-base. O trabalhador recebe valor-base − 15% + taxa de urgência + adicional de clima (se ruim no dia) + horas extras. A taxa de urgência (20% em vaga com menos de 48 h) é paga pelo estabelecimento e repassada ao trabalhador como `adicional_urgencia`. Exemplo: diária urgente de R$ 100 dá R$ 105 ao trabalhador, R$ 120 ao estabelecimento e R$ 15 à 88Free.
+- Saldo = `entrada_diaria` + `adicional_clima` + `adicional_urgencia` + `hora_extra` + `estorno` − `saque` − `taxa` (`interno.saldo_trabalhador`). `entrada_diaria` já é o valor líquido. Débitos são serializados com `pg_advisory_xact_lock` por trabalhador.
 - Saque só por `solicitar_saque`. INSERT direto em `transacoes_financeiras` pelo app é bloqueado.
 - Anti-CLT: diferença mínima de 2 dias entre diárias no mesmo estabelecimento e no máximo 14 em qualquer período de 30 dias. A regra de 3 dias foi descartada porque tornava o limite de 14 inalcançável.
 - Diária: `confirmado` → `em_andamento` (só pelo ponto) → `pago` (com jornada encerrada). `cancelado` e `pago` são finais. `cancelado_por` é preenchido pelo banco.
 - Uma alocação ativa por vaga (índice parcial `uq_diarias_uma_ativa_por_vaga`).
 - CPF e CNPJ ausentes viram NULL. UNIQUE com NULLs distintos, de propósito.
 - Views usam `security_invoker = true`.
+- Seguro do turno: um registro em `seguros_turno` por diária, criado no aceite. A cobertura começa na confirmação do início e termina no encerramento da jornada. A apólice vem de um job externo da service_role.
+- Match: candidato é quem declarou a função, está online, está no raio, não tem outra diária no horário e passa no anti-CLT. A vaga nova vai em broadcast para todos os candidatos, e o primeiro que aceita leva. A pontuação só ordena listas. Pesos em `parametros_plataforma`, cálculo em `interno.candidatos_match`. As regras anti-CLT ficam em `interno.conflito_intervalo_anti_clt` e `interno.maximo_diarias_janela_30_dias`, usadas pelo aceite e pelo match. A alocação continua sendo o aceite do trabalhador.
 - Integrações externas (clima, gateways, push) não rodam no banco. A extensão `http` foi removida. Funções para jobs externos só aceitam a service_role.
 
 ## Testes
