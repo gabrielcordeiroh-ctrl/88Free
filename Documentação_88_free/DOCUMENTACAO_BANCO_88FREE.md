@@ -2,7 +2,7 @@
 
 A **88Free** é uma plataforma que liga trabalhadores autônomos a estabelecimentos para diárias de trabalho. As funções cadastradas são Serviços Gerais, Garçom, Operador de Caixa e Repositor. O backend é um projeto Supabase com PostgreSQL 17. O app (Flutter) fala com o banco pela API do Supabase e por funções RPC.
 
-Este documento descreve o estado do banco depois da revisão de 2 de dezembro de 2026. O código-fonte de cada regra está nas migrations citadas em cada seção.
+Este documento descreve o estado do banco depois da revisão de 2 de dezembro de 2026 e do alinhamento com o documento oficial do MVP em 10 de dezembro de 2026 (Issue #36). O código-fonte de cada regra está nas migrations citadas em cada seção.
 
 ## Migrations
 
@@ -16,6 +16,12 @@ As migrations ficam em `supabase/migrations/` e rodam nesta ordem.
 | `20261202000200_regras_cadastro_vagas_diarias.sql` | Cadastro, vagas, diárias, regras anti-vínculo, notificações e avaliações |
 | `20261202000300_ponto_hora_extra_clima.sql` | Ponto digital, hora extra e clima |
 | `20261202000400_financeiro_saque_uniforme.sql` | Saldo, saque, uniforme, fechamento da diária e perfis públicos |
+| `20261202000500_indice_vagas_funcao.sql` | Índice em `vagas.funcao_id` |
+| `20261202000600_grants_tabelas.sql` | GRANTs de tabela explícitos no schema `public` |
+| `20261210000000_tipos_alinhamento.sql` | Valores de enum da taxa de intermediação e da urgência, enum do seguro |
+| `20261210000100_taxa_intermediacao.sql` | Taxa de intermediação de 15%, repasse da urgência, fechamento e prévia de valores |
+| `20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
+| `20261210000300_match.sql` | Perfil técnico, estado online, match, broadcast de vaga e regras anti-CLT em funções auxiliares |
 
 Os valores novos de enum ficam num arquivo separado porque o PostgreSQL não aceita usar um valor de enum na mesma transação em que ele foi criado.
 
@@ -54,6 +60,8 @@ Os usuários e vagas criados por essa seed no projeto remoto precisam ser apagad
 | `horas_extras` | Pedidos de hora extra | Não (RPC) |
 | `produtos_uniforme` | Catálogo de uniformes | Não |
 | `pedidos_uniforme` | Pedidos de uniforme | Criação e cancelamento do pedido pendente |
+| `seguros_turno` | Seguro de acidentes pessoais de cada diária | Não |
+| `trabalhador_funcoes` | Funções que o trabalhador declara exercer (perfil técnico) | Próprias funções |
 
 Relações principais:
 
@@ -81,7 +89,7 @@ As funções auxiliares das políticas ficam no schema `interno`, que não é ex
 
 | Tabela | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
-| `profiles` | Próprio perfil. Contratante vê trabalhador com diária ativa com ele ou paga nos últimos 30 dias | Trigger de cadastro | Próprio perfil, colunas `full_name`, `cpf`, `phone`, `localizacao` | Não |
+| `profiles` | Próprio perfil. Contratante vê trabalhador com diária ativa com ele ou paga nos últimos 30 dias | Trigger de cadastro | Próprio perfil, colunas `full_name`, `cpf`, `phone`, `localizacao`, `online` | Não |
 | `estabelecimentos` | Todos os autenticados | Dono | Dono, colunas `razao_social`, `cnpj`, `endereco`, `localizacao` | Não |
 | `vagas` | Todos os autenticados | Dono do estabelecimento | Dono, colunas `funcao_id`, `data_diaria`, `valor_pagamento`, `duracao_prevista_minutos`, `status` | Não |
 | `diarias_realizadas` | Trabalhador e dono da vaga | Trabalhador em nome próprio, colunas `vaga_id`, `trabalhador_id` | Trabalhador e dono, coluna `status_alocacao` | Não |
@@ -91,6 +99,8 @@ As funções auxiliares das políticas ficam no schema `interno`, que não é ex
 | `jornadas`, `jornada_pausas`, `horas_extras` | Participantes da diária | Não | Não | Não |
 | `historico_clima_vaga` | Dono da vaga e trabalhador alocado | Não | Não | Não |
 | `pedidos_uniforme` | Próprios pedidos | Próprio pedido | Próprio pedido, coluna `status` | Não |
+| `seguros_turno` | Participantes da diária | Não | Não | Não |
+| `trabalhador_funcoes` | Próprias funções | Próprio perfil | Não | Próprias funções |
 | `parametros_plataforma`, `janelas_saque`, `produtos_uniforme` | Todos os autenticados | Não | Não | Não |
 | `receitas_plataforma` | Não | Não | Não | Não |
 
@@ -117,8 +127,9 @@ Colunas de valor da vaga:
 
 | Coluna | Significado | Destino |
 |---|---|---|
-| `valor_pagamento` | Valor-base da diária, informado pelo estabelecimento | Trabalhador |
-| `taxa_urgencia` | 20% de `valor_pagamento` quando a diária começa em menos de 48 h | 88Free |
+| `valor_pagamento` | Valor-base da diária, informado pelo estabelecimento | Trabalhador, menos a taxa de intermediação |
+| `taxa_intermediacao_percentual` | Percentual da taxa de intermediação vigente na publicação (15%) | 88Free, retido do valor-base |
+| `taxa_urgencia` | 20% de `valor_pagamento` quando a diária começa em menos de 48 h, pago pelo estabelecimento | Trabalhador |
 | `adicional_clima` | 15% de `valor_pagamento` quando o clima é ruim | Trabalhador ou 88Free (ver "Clima") |
 | `duracao_prevista_minutos` | Duração prevista, padrão 480 | Base do valor da hora extra |
 
@@ -243,11 +254,18 @@ No fechamento, o clima considerado é `clima_no_dia`. Sem leitura no dia vale `c
 
 | Campo | Fórmula |
 |---|---|
+| `taxa_intermediacao` | valor-base x `taxa_intermediacao_percentual` da vaga |
 | `total_estabelecimento` | valor-base + taxa de urgência + adicional de clima + horas extras |
-| `total_trabalhador` | valor-base + adicional de clima (se ruim no dia) + horas extras |
-| `receita_plataforma` | taxa de urgência + adicional de clima (se bom no dia) |
+| `total_trabalhador` | valor-base − taxa de intermediação + taxa de urgência + adicional de clima (se ruim no dia) + horas extras |
+| `receita_plataforma` | taxa de intermediação + adicional de clima (se bom no dia) |
 
-Quando a diária passa para `pago`, a trigger `trg_credito_diaria` lança no extrato `entrada_diaria` (valor-base), `adicional_clima` e `hora_extra` em linhas separadas, e lança em `receitas_plataforma` a taxa de urgência e a retenção de clima. A versão anterior somava os 20% de urgência em `valor_pagamento` e creditava tudo ao trabalhador.
+Exemplo do documento de alinhamento: diária urgente de R$ 100,00. O estabelecimento paga R$ 120,00, o trabalhador recebe R$ 85,00 + R$ 20,00 = R$ 105,00 e a 88Free fica com R$ 15,00.
+
+Quando a diária passa para `pago`, a trigger `trg_credito_diaria` lança no extrato `entrada_diaria` (valor-base menos a taxa de intermediação), `adicional_urgencia`, `adicional_clima` e `hora_extra` em linhas separadas, e lança em `receitas_plataforma` a taxa de intermediação (`taxa_intermediacao`) e a retenção de clima. Até 10 de dezembro de 2026 a urgência era receita da 88Free e não havia taxa de intermediação.
+
+A taxa de intermediação incide só sobre o valor-base. O percentual fica gravado na vaga na publicação (`trg_fixar_taxa_intermediacao`), e mudar o parâmetro não altera vagas já publicadas. O desconto do uniformizado não vale para essa taxa, que o documento de alinhamento define como única e fixa. Vagas concluídas antes da mudança ficaram com percentual 0.
+
+O app mostra os valores antes do aceite ou da publicação com `previa_valores_vaga(vaga)`, que devolve valor-base, taxa de intermediação, taxa de urgência, adicional de clima, líquido do trabalhador e total do estabelecimento.
 
 ### Extrato e saldo
 
@@ -255,6 +273,7 @@ Quando a diária passa para `pago`, a trigger `trg_credito_diaria` lança no ext
 |---|---|---|
 | `entrada_diaria` | Crédito | Trigger de pagamento |
 | `adicional_clima` | Crédito | Trigger de pagamento |
+| `adicional_urgencia` | Crédito | Trigger de pagamento |
 | `hora_extra` | Crédito | Trigger de pagamento |
 | `estorno` | Crédito | service_role (ex.: PIX de saque recusado) |
 | `saque` | Débito | `solicitar_saque` |
@@ -286,7 +305,46 @@ Pagamento, envio e entrega são atualizados pela service_role. Pedido pago vira 
 
 O benefício do uniformizado é ativado quando o trabalhador tem um pedido entregue e a jornada mais recente com início confirmado nos últimos 30 dias tem `uniforme_confirmado = true`. Esse campo é marcado pelo ADM em `confirmar_inicio_jornada`. A declaração do trabalhador em `registrar_chegada` fica gravada, mas não conta sozinha.
 
-Com o benefício ativo, as taxas cobradas do trabalhador têm 50% de desconto (`desconto_uniformizado_percentual`). Hoje isso vale para a taxa de saque fora da janela (R$ 2,50 em vez de R$ 5,00). Taxas futuras cobradas do trabalhador devem passar por `interno.aplicar_beneficio_uniforme`. O app mostra o estado com `meu_status_uniforme()`, e o selo aparece em `obter_perfis_publicos`.
+Com o benefício ativo, as taxas cobradas do trabalhador têm 50% de desconto (`desconto_uniformizado_percentual`). Hoje isso vale para a taxa de saque fora da janela (R$ 2,50 em vez de R$ 5,00). A taxa de intermediação de 15% não tem desconto. Taxas futuras cobradas do trabalhador devem passar por `interno.aplicar_beneficio_uniforme`. O app mostra o estado com `meu_status_uniforme()`, e o selo aparece em `obter_perfis_publicos`.
+
+## Seguro do turno
+
+Cada diária tem um registro em `seguros_turno`, criado no aceite. A cobertura de acidentes pessoais acompanha a jornada.
+
+```
+aceite ──> pendente ──início confirmado──> em_cobertura ──jornada encerrada──> encerrado
+              └──diária cancelada──> cancelado
+em_cobertura ──cancelamento pelo suporte──> encerrado
+```
+
+A seguradora é integrada fora do banco. Um job da service_role chama `seguros_para_emitir()`, que lista os turnos sem apólice com nome, CPF, horário, função e estabelecimento, pede a apólice e grava o resultado com `registrar_apolice_seguro(seguro, seguradora, apolice, premio)`. O trabalhador recebe o aviso `seguro_emitido`.
+
+Com `exigir_apolice_para_inicio` ligado, o ADM só confirma o início da jornada se a apólice do turno já foi emitida. O padrão é desligado até a seguradora ser contratada.
+
+## Match
+
+O match cruza os quatro critérios do documento de alinhamento. Esta versão usa regras e pesos de `parametros_plataforma`. O roadmap de IA pode trocar o cálculo de `interno.candidatos_match` sem mudar as funções que o app chama.
+
+O trabalhador entra na lista de uma vaga quando:
+
+- Declarou a função da vaga em `trabalhador_funcoes` (perfil técnico).
+- Está online (`profiles.online`) e não tem outra diária ativa no mesmo horário (disponibilidade).
+- A última localização (`profiles.localizacao`) está a até `raio_match_metros` do estabelecimento (localização).
+- Tem CPF preenchido e passaria nas duas regras anti-vínculo no estabelecimento.
+
+A pontuação vai de 0 a 100. É a média ponderada de três notas: avaliação (média recebida de 1 a 5, com `match_nota_sem_avaliacao` para quem não tem avaliação), distância (1 no estabelecimento, 0 no limite do raio) e experiência (diárias pagas na mesma função, até `match_experiencia_referencia`).
+
+Fluxos:
+
+- Na publicação da vaga, todos os candidatos online recebem a notificação `vaga_disponivel`, com o valor líquido (broadcast, decisão de 10 de dezembro de 2026 registrada na Issue #29). O primeiro que aceita leva. Depois do aceite, quem recebeu a vaga ou um convite e não aceitou recebe `vaga_preenchida`.
+- O ADM vê os candidatos online em ordem de pontuação com `sugerir_trabalhadores(vaga)`, que mostra só primeiro nome, distância em km, avaliação, experiência, selo de uniformizado e pontuação, e convida com `convidar_trabalhador(vaga, trabalhador)`.
+- O trabalhador vê as vagas compatíveis com `vagas_compativeis()`. Essa lista não exige que ele esteja online.
+
+O estado online vem do botão da Home do app (Issue #25). O trabalhador grava `profiles.online` e `profiles.localizacao` no próprio perfil, e o banco grava `online_atualizado_em` e `localizacao_atualizada_em`.
+
+A alocação continua sendo o aceite do trabalhador. Vaga de estabelecimento sem `localizacao` não tem match.
+
+As regras anti-vínculo passaram para `interno.conflito_intervalo_anti_clt` e `interno.maximo_diarias_janela_30_dias`, usadas pelas triggers do aceite e pelo match. As mensagens de erro não mudaram.
 
 ## Notificações
 
@@ -307,6 +365,10 @@ Cada notificação vai para um trabalhador (`trabalhador_id`) ou para um estabel
 | `clima_ruim` | Os dois | API informou clima ruim (caso B) |
 | `pagamento_creditado` | Trabalhador | Diária paga |
 | `uniforme_entregue` | Trabalhador | Pedido de uniforme entregue |
+| `seguro_emitido` | Trabalhador | Apólice do turno registrada |
+| `vaga_disponivel` | Trabalhador | Vaga nova para candidato online (broadcast) |
+| `vaga_preenchida` | Trabalhador | A vaga recebida foi aceita por outro |
+| `convite_vaga` | Trabalhador | Estabelecimento convidou para a vaga |
 
 O banco só grava a notificação. O envio de push depende do app escutar a tabela pelo Realtime ou de uma Edge Function ligada a um webhook de banco.
 
@@ -334,8 +396,14 @@ A média de notas sai de `obter_reputacao_trabalhador(id)` e `obter_reputacao_es
 | `meu_status_uniforme()` | Trabalhador | Uniforme entregue e benefício ativo |
 | `obter_perfis_publicos(ids)` | Autenticados | Dados públicos de trabalhadores |
 | `obter_reputacao_trabalhador(id)`, `obter_reputacao_estabelecimento(id)` | Autenticados | Média e total de avaliações |
+| `previa_valores_vaga(vaga)` | Autenticados | Valores da vaga para o trabalhador e para o estabelecimento |
+| `sugerir_trabalhadores(vaga, limite)` | ADM | Trabalhadores do match, por pontuação |
+| `convidar_trabalhador(vaga, trabalhador)` | ADM | Convite para um trabalhador do match |
+| `vagas_compativeis(limite)` | Trabalhador | Vagas abertas que passam nos critérios do match |
 | `registrar_clima_vaga(vaga, clima, dados, registrado_em)` | service_role | Grava leitura da API de clima |
 | `vagas_para_monitorar_clima(dias)` | service_role | Lista vagas para o job de clima |
+| `seguros_para_emitir()` | service_role | Lista turnos sem apólice para o job da seguradora |
+| `registrar_apolice_seguro(seguro, seguradora, apolice, premio)` | service_role | Grava a apólice emitida |
 
 ## Parâmetros
 
@@ -344,6 +412,7 @@ A média de notas sai de `obter_reputacao_trabalhador(id)` e `obter_reputacao_es
 | Parâmetro | Padrão |
 |---|---|
 | `antecedencia_minima_horas` | 48 |
+| `taxa_intermediacao_percentual` | 0,15 |
 | `taxa_urgencia_percentual` | 0,20 |
 | `adicional_clima_percentual` | 0,15 |
 | `adicional_hora_extra_percentual` | 0,50 |
@@ -354,6 +423,13 @@ A média de notas sai de `obter_reputacao_trabalhador(id)` e `obter_reputacao_es
 | `raio_chegada_metros` | 300 |
 | `limite_diarias_30_dias` | 14 |
 | `intervalo_minimo_dias` | 2 |
+| `exigir_apolice_para_inicio` | falso |
+| `raio_match_metros` | 20.000 |
+| `match_peso_avaliacao` | 0,40 |
+| `match_peso_distancia` | 0,35 |
+| `match_peso_experiencia` | 0,25 |
+| `match_nota_sem_avaliacao` | 3,00 |
+| `match_experiencia_referencia` | 10 |
 
 ## Integrações externas e premissas
 
@@ -364,6 +440,7 @@ Dependem de código fora do banco:
 - Gateway de PIX dos saques. O banco lança o débito. Falha no PIX deve gerar um `estorno` pela service_role.
 - Gateway e logística do uniforme. Atualizam `pedidos_uniforme.status` com a service_role.
 - Push de notificações. Realtime ou Edge Function sobre `notificacoes`.
+- Seguradora. Job da service_role que lê `seguros_para_emitir`, pede a apólice e grava com `registrar_apolice_seguro`.
 
 Premissas de negócio adotadas, que precisam de validação:
 
@@ -374,6 +451,8 @@ Premissas de negócio adotadas, que precisam de validação:
 - A hora extra paga é a aceita, e não a medida pelo ponto.
 - O contratante vê CPF, telefone e e-mail do trabalhador durante a diária e até 30 dias depois de paga.
 - Vagas criadas antes desta revisão com urgência têm os 20% somados em `valor_pagamento`. Não há como separar esses valores automaticamente.
+- Quem paga o prêmio do seguro do turno. `valor_premio` só registra o valor e não entra no fechamento.
+- Pesos, raio e nota inicial do match.
 
 ## Correções da revisão de 2 de dezembro de 2026
 
@@ -407,6 +486,7 @@ Os testes ficam em `supabase/snippets/`. Cada arquivo roda numa transação desf
 | `teste_04_ponto_hora_extra_pagamento.sql` | Ponto digital, hora extra, pagamento, fechamento, avaliações |
 | `teste_05_clima.sql` | Casos A, B e C do clima, com pagamento completo |
 | `teste_06_saque_uniforme.sql` | Janelas, taxa de saque, estorno, pedido de uniforme e benefício |
+| `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno e match |
 
 Para rodar, depois de `supabase db reset`:
 
