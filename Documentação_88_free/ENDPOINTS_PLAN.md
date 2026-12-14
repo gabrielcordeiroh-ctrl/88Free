@@ -1,6 +1,6 @@
 # Planejamento de endpoints (Flutter -> Supabase)
 
-Este documento lista as chamadas que o app Flutter faz ao Supabase, com o pacote `supabase_flutter`. As regras por trás de cada chamada estão em [DOCUMENTACAO_BANCO_88FREE.md](DOCUMENTACAO_BANCO_88FREE.md). Ele segue as migrations até `20261214000100_contratos.sql`.
+Este documento lista as chamadas que o app Flutter faz ao Supabase, com o pacote `supabase_flutter`. As regras por trás de cada chamada estão em [DOCUMENTACAO_BANCO_88FREE.md](DOCUMENTACAO_BANCO_88FREE.md). Ele segue as migrations até `20261214000200_realtime_notificacoes.sql`.
 
 O app escreve só nas colunas com GRANT para `authenticated`. Valores, taxas e status internos são calculados pelo banco, e qualquer outra coluna enviada pelo app é recusada com `permission denied`. Erros de regra de negócio chegam como `PostgrestException` com a mensagem em português, que o app pode mostrar ao usuário.
 
@@ -223,7 +223,7 @@ supabase.channel('notificacoes')
   .subscribe();
 ```
 
-O canal de tempo real depende da tabela `notificacoes` estar na publicação `supabase_realtime` (Issue #45). O contratante filtra por `estabelecimento_id` e o trabalhador por `trabalhador_id`. A coluna `tipo` identifica o evento. A lista de tipos está na seção "Notificações" da documentação do banco.
+A tabela `notificacoes` está na publicação `supabase_realtime`, e o Realtime aplica o RLS, então cada usuário recebe só as próprias notificações. Com o app fechado, o aviso depende do push (Issue #10). O contratante filtra por `estabelecimento_id` e o trabalhador por `trabalhador_id`. A coluna `tipo` identifica o evento. A lista de tipos está na seção "Notificações" da documentação do banco.
 
 ## Funções só do sistema
 
