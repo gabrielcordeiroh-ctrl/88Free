@@ -14,22 +14,19 @@ Papéis no app:
 
 ## Estado atual
 
-Atualizado em 10 de dezembro de 2026.
+Atualizado em 14 de dezembro de 2026.
 
-- Branch `feat/36-alinhamento-documento` (Issue #36, ainda sem commit) alinha o banco ao documento oficial do MVP: taxa de intermediação de 15% retida do valor-base, taxa de urgência repassada ao trabalhador, seguro de acidentes por turno, estado online do trabalhador (Issue #25) e match com broadcast da vaga nova para os candidatos online (decisão da Issue #29). Migrations `20261210000000` a `20261210000300` e teste `teste_07_taxa_seguro_match.sql`.
-- O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento enviada aos sócios (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
-
-- As correções da revisão e as funcionalidades novas entraram na `main` em 2 de dezembro de 2026 (merge da branch `correcoes-e-novas-regras`).
-- O PR #14 entrou na `main` em 2 de dezembro de 2026 e fechou as Issues #3 (índice em `vagas.funcao_id`) e #13 (GRANTs de tabela explícitos).
-- 128 verificações passam nos 6 testes de `supabase/snippets/`, depois de `supabase db reset` com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134.
-- Nenhuma migration de dezembro (`20261202000000` a `20261202000600`) foi aplicada no projeto remoto do Supabase. Isso é a Issue #5. Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
-- O PR #2 entrou na `main` em 5 de dezembro de 2026 e fechou a Issue #1 (fluxo de Issues e PRs para agentes). As regras dele estão na seção "Git, Issues e PRs".
-- O PR #15 entrou na `main` em 5 de dezembro de 2026 com esta seção atualizada e os arquivos da Issue #12.
-- Nenhum PR aberto.
-- Issues abertas: #4 (app Flutter), #5 (migrations no remoto), #6 a #10 (clima, gateway de pagamento, PIX de saque, uniforme e push, que esperam a escolha de provedor pelo usuário), #11 (premissas dos parâmetros) e #12 (`ENDPOINTS_PLAN.md` e SQL solto).
-- Os arquivos da Issue #12 (`Documentação_88_free/ENDPOINTS_PLAN.md`, `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql`) estão no Git só para revisão. Eles não seguem as convenções deste arquivo (sem `SET search_path = ''`, status e nomes que não existem no schema atual) e ficam fora de `supabase/migrations/`, então não são aplicados. Não aplicar antes da revisão da Issue #12.
-- Pendente no app Flutter: adaptar o app às mudanças listadas em "Impacto no app" de `ALTERACOES_2026-12-02.md`.
-- Pendente fora do banco: job da API de clima, gateway de pagamento, PIX de saque, logística de uniforme e envio de push.
+- A `main` tem as correções de 2 de dezembro de 2026 (migrations `20261202000000` a `20261202000600`), o fluxo de Issues e PRs (PR #2) e os arquivos da Issue #12 só para revisão (PR #15).
+- PRs abertos, em ordem de merge. Cada branch sai da anterior, então o merge nessa ordem não tem conflito:
+  1. #37 (Issues #36 e #25): taxa de intermediação de 15%, repasse da urgência, seguro do turno, estado online e match com broadcast. Migrations `20261210000000` a `20261210000300` e `teste_07`.
+  2. #40 (Issue #38): CI com os testes SQL.
+  3. Este PR (Issue #39): `AGENTS.md` novo, `CLAUDE.md` carregando `AGENTS.md` e `contexto.md`.
+- Com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134, os 7 testes de `supabase/snippets/` passam com 184 verificações na branch do #37.
+- Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
+- O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
+- Os arquivos da Issue #12 (`Documentação_88_free/ENDPOINTS_PLAN.md`, `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql`) não seguem as convenções deste arquivo e ficam fora de `supabase/migrations/`, então não são aplicados.
+- Issues que esperam decisão do usuário: #6 a #10 (provedor de clima, gateway de pagamento, PIX, uniforme e push), #11 (premissas dos parâmetros) e #21 (PDF assinado no gov.br).
+- Issues do app Flutter (#4, #26 a #35) e do validador (#20, #23, #24) dependem da branch `feat/validador-contratos`, que não está no GitHub (Issue #20).
 
 ## Estrutura
 
@@ -110,40 +107,10 @@ A CI do GitHub Actions (`.github/workflows/ci.yml`) sobe o banco com `supabase d
 
 ## Redação
 
-Todo texto (documentação, mensagens de commit, comentários longos, respostas ao usuário) segue o guia de redação do usuário, em português do Brasil, tom neutro e enciclopédico:
-
-- Sem travessão (—) e evitar ponto e vírgula. Dois pontos só antes de listas.
-- Negrito só no termo definido na primeira frase. Sem emoji.
-- Títulos em sentence case e sem artigo no início ("Servidor TR-069", e não "O Servidor TR-069").
-- Palavras proibidas: crucial, essencial, fundamental, robusto, inovador, significativo, abrangente, eficiente, poderoso, valioso, cenário e panorama no sentido figurado, destacar, ressaltar, potencializar, contribuir para, além disso, adicionalmente, portanto, contudo, notavelmente, garantir, insight, sinergia.
-- Sem "não apenas X, mas também Y", sem trios de adjetivos, sem gerúndio no fim da frase, sem "é importante notar", sem atribuições vagas.
-- Frases curtas, números concretos e o mesmo termo repetido em vez de sinônimos.
-- Usar "é", "são", "tem" em vez de "serve como", "atua como", "representa um marco", "possui", "destaca-se como".
-- Sem saudação ou despedida de carta. Prosa em vez de lista quando a lista tiver poucos itens.
+Todo texto (documentação, Issues, PRs, commits, comentários longos, mensagens de interface e respostas ao usuário) segue a seção "Estilo de escrita" do `AGENTS.md`, em português do Brasil.
 
 ## Git, Issues e PRs
 
 - Repositório: https://github.com/gabrielcordeiroh-ctrl/88Free
-- Toda tarefa (correção, melhoria ou nova função) tem uma Issue no GitHub antes do início do trabalho. A Issue leva o rótulo `bug` (correção), `enhancement` (melhoria), `nova-funcao` ou `documentation` e descreve o problema, a regra de negócio envolvida e o critério de aceite.
-- Cada Issue tem uma branch própria a partir da `main`, com o nome `tipo/N-descricao-curta` (ex.: `fix/12-saldo-negativo`, `feat/15-pix-saque`, `docs/18-fluxo-prs`). Nunca trabalhar direto na `main`.
-- A entrega vai por Pull Request para a `main`. A descrição do PR menciona a Issue com `Closes #N`, resume a mudança e lista os testes rodados. O deploy (aplicar migrations no Supabase remoto) só ocorre depois do merge do PR.
-- Mensagens de commit citam a Issue (`#N`).
-- Commit, push, abertura de PR e merge só quando o usuário pedir.
-- Sem a CLI `gh` disponível, o agente escreve o texto da Issue e do PR para o usuário criar no site.
-
-## App Flutter (front)
-
-O app não está neste repositório, mas as regras valem para qualquer agente que trabalhe nele:
-
-- Seguir os princípios de movimento da skill `design-principles` (github.com/kyzelantos/design-principles).
-- Toda tela e todo componente que carrega dados tem skeleton durante o carregamento, carregamento sob demanda (lazy loading) de listas e imagens e animação de entrada, saída e progresso.
-
-## Qualidade e observabilidade
-
-Quando o código pedir, o projeto adota:
-
-- Observabilidade: Sentry para erros e OpenTelemetry para traces. Datadog ou New Relic só com decisão do usuário, por custo.
-- Lint e análise estática: Biome e Knip em código TypeScript (Edge Functions), `flutter analyze` com regras estritas no app e checagem de contrato de arquitetura (arch-contract) entre camadas.
-- Testes: testes SQL de `supabase/snippets/` no banco, testes unitários e de integração no app, Playwright para fluxos end-to-end em interface web, Stryker para teste de mutação e Codecov para cobertura no CI.
-
-Ferramenta nova entra por Issue e PR próprios, como qualquer tarefa.
+- O fluxo de Issue, branch, PR e merge está no `AGENTS.md`, seção "Fluxo de trabalho com GitHub".
+- A descrição do PR resume a mudança e lista os testes rodados. O deploy (aplicar migrations no Supabase remoto) só ocorre depois do merge do PR.
