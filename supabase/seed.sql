@@ -27,7 +27,7 @@ VALUES
     'authenticated', 'authenticated', 'trabalhador@88free.com',
     extensions.crypt('senha123', extensions.gen_salt('bf')), NOW(),
     '{"provider": "email", "providers": ["email"]}'::jsonb,
-    '{"tipo_usuario": "trabalhador", "full_name": "João da Silva", "cpf": "123.456.789-01", "phone": "(48) 99999-9999"}'::jsonb,
+    '{"tipo_usuario": "trabalhador", "full_name": "João da Silva", "cpf": "123.456.789-09", "phone": "(48) 99999-9999"}'::jsonb,
     NOW(), NOW(), '', '', '', ''
 ),
 (
@@ -43,7 +43,7 @@ VALUES
     'authenticated', 'authenticated', 'contratante@88free.com',
     extensions.crypt('senha123', extensions.gen_salt('bf')), NOW(),
     '{"provider": "email", "providers": ["email"]}'::jsonb,
-    '{"tipo_usuario": "contratante", "razao_social": "Padaria Central", "cnpj": "12.345.678/0001-99", "endereco": "Rua das Flores, 123"}'::jsonb,
+    '{"tipo_usuario": "contratante", "razao_social": "Padaria Central", "cnpj": "12.345.678/0001-95", "endereco": "Rua das Flores, 123"}'::jsonb,
     NOW(), NOW(), '', '', '', ''
 )
 ON CONFLICT (id) DO NOTHING;

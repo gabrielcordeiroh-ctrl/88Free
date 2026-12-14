@@ -20,7 +20,8 @@ Atualizado em 14 de dezembro de 2026.
 - PRs abertos, em ordem de merge. Cada branch sai da anterior, então o merge nessa ordem não tem conflito:
   1. #37 (Issues #36 e #25): taxa de intermediação de 15%, repasse da urgência, seguro do turno, estado online e match com broadcast. Migrations `20261210000000` a `20261210000300` e `teste_07`.
   2. #40 (Issue #38): CI com os testes SQL.
-  3. Este PR (Issue #39): `AGENTS.md` novo, `CLAUDE.md` carregando `AGENTS.md` e `contexto.md`.
+  3. #41 (Issue #39): `AGENTS.md` novo, `CLAUDE.md` carregando `AGENTS.md` e `contexto.md`.
+  4. Issue #18: `documento_disponivel` e `teste_08`. A seed passou a usar CPF e CNPJ com dígito verificador certo (João 123.456.789-09, Padaria 12.345.678/0001-95).
 - Com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134, os 7 testes de `supabase/snippets/` passam com 184 verificações na branch do #37.
 - Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
 - O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
@@ -44,6 +45,7 @@ Atualizado em 14 de dezembro de 2026.
 | `supabase/migrations/20261210000100_taxa_intermediacao.sql` | Taxa de intermediação de 15% e repasse da urgência |
 | `supabase/migrations/20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
 | `supabase/migrations/20261210000300_match.sql` | Perfil técnico, disponibilidade e match |
+| `supabase/migrations/20261214000000_documento_disponivel.sql` | `documento_disponivel` para o app conferir CPF ou CNPJ antes do `signUp` |
 | `supabase/seed.sql` | Seed local (usuários com senha `senha123`) |
 | `supabase/snippets/teste_0N_*.sql` | Testes em SQL |
 
@@ -85,7 +87,7 @@ Não rodar `supabase db reset` nem `supabase db push` sem pedir confirmação ao
 - Anti-CLT: diferença mínima de 2 dias entre diárias no mesmo estabelecimento e no máximo 14 em qualquer período de 30 dias. A regra de 3 dias foi descartada porque tornava o limite de 14 inalcançável.
 - Diária: `confirmado` → `em_andamento` (só pelo ponto) → `pago` (com jornada encerrada). `cancelado` e `pago` são finais. `cancelado_por` é preenchido pelo banco.
 - Uma alocação ativa por vaga (índice parcial `uq_diarias_uma_ativa_por_vaga`).
-- CPF e CNPJ ausentes viram NULL. UNIQUE com NULLs distintos, de propósito.
+- CPF e CNPJ ausentes viram NULL. UNIQUE com NULLs distintos, de propósito. O dígito verificador só é conferido em `documento_disponivel`, que o app chama antes do `signUp`.
 - Views usam `security_invoker = true`.
 - Seguro do turno: um registro em `seguros_turno` por diária, criado no aceite. A cobertura começa na confirmação do início e termina no encerramento da jornada. A apólice vem de um job externo da service_role.
 - Match: candidato é quem declarou a função, está online, está no raio, não tem outra diária no horário e passa no anti-CLT. A vaga nova vai em broadcast para todos os candidatos, e o primeiro que aceita leva. A pontuação só ordena listas. Pesos em `parametros_plataforma`, cálculo em `interno.candidatos_match`. As regras anti-CLT ficam em `interno.conflito_intervalo_anti_clt` e `interno.maximo_diarias_janela_30_dias`, usadas pelo aceite e pelo match. A alocação continua sendo o aceite do trabalhador.

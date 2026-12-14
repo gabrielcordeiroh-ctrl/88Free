@@ -22,6 +22,7 @@ As migrations ficam em `supabase/migrations/` e rodam nesta ordem.
 | `20261210000100_taxa_intermediacao.sql` | Taxa de intermediação de 15%, repasse da urgência, fechamento e prévia de valores |
 | `20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
 | `20261210000300_match.sql` | Perfil técnico, estado online, match, broadcast de vaga e regras anti-CLT em funções auxiliares |
+| `20261214000000_documento_disponivel.sql` | Conferência de CPF ou CNPJ antes do cadastro |
 
 Os valores novos de enum ficam num arquivo separado porque o PostgreSQL não aceita usar um valor de enum na mesma transação em que ele foi criado.
 
@@ -115,7 +116,11 @@ A trigger `on_auth_user_created` roda depois de cada cadastro no Supabase Auth e
 
 CPF, CNPJ e telefone são normalizados para só dígitos. Valor ausente, com tamanho errado ou com todos os dígitos iguais vira `NULL`. A versão anterior gravava `00000000000` e `00000000000000`, e o segundo cadastro sem CPF falharia com a UNIQUE.
 
-`cpf` e `cnpj` têm UNIQUE com a semântica padrão do PostgreSQL (NULLs distintos). Vários cadastros incompletos podem ter `NULL` ao mesmo tempo, e um CPF preenchido só existe uma vez. `NULLS NOT DISTINCT` não foi usado porque permitiria só um cadastro sem CPF em toda a base. Um CPF repetido faz o cadastro falhar, e o app deve conferir isso antes do `signUp`.
+`cpf` e `cnpj` têm UNIQUE com a semântica padrão do PostgreSQL (NULLs distintos). Vários cadastros incompletos podem ter `NULL` ao mesmo tempo, e um CPF preenchido só existe uma vez. `NULLS NOT DISTINCT` não foi usado porque permitiria só um cadastro sem CPF em toda a base. Um CPF repetido faz o cadastro falhar com a mensagem genérica `Database error saving new user`.
+
+O app confere o documento antes do `signUp` com `documento_disponivel(documento)`, que aceita `anon` e devolve `invalido` (tamanho diferente de 11 ou 14 dígitos, todos os dígitos iguais, dígito verificador errado ou letra no texto), `cadastrado` (já existe em `profiles.cpf` ou `estabelecimentos.cnpj`) ou `disponivel`. Pontos, traço, barra e espaços são ignorados. A função não devolve nenhum dado do cadastro existente. O dígito verificador é calculado por `interno.documento_valido`. O `handle_new_user` não confere o dígito verificador, então um cadastro feito sem passar pelo app ainda aceita documento com dígito errado.
+
+Qualquer pessoa sem login consegue saber se um CPF tem conta na 88Free. O banco não limita o número de consultas. Se houver abuso, a chamada passa a ser feita por uma Edge Function com limite de taxa.
 
 O trabalhador só aceita vagas com CPF preenchido. O estabelecimento só publica vagas com CNPJ preenchido.
 
@@ -395,6 +400,7 @@ A média de notas sai de `obter_reputacao_trabalhador(id)` e `obter_reputacao_es
 | `solicitar_saque(valor)` | Trabalhador | Saque com taxa fora da janela |
 | `meu_status_uniforme()` | Trabalhador | Uniforme entregue e benefício ativo |
 | `obter_perfis_publicos(ids)` | Autenticados | Dados públicos de trabalhadores |
+| `documento_disponivel(documento)` | Anônimos e autenticados | Estado do CPF ou CNPJ antes do `signUp` |
 | `obter_reputacao_trabalhador(id)`, `obter_reputacao_estabelecimento(id)` | Autenticados | Média e total de avaliações |
 | `previa_valores_vaga(vaga)` | Autenticados | Valores da vaga para o trabalhador e para o estabelecimento |
 | `sugerir_trabalhadores(vaga, limite)` | ADM | Trabalhadores do match, por pontuação |
@@ -487,6 +493,7 @@ Os testes ficam em `supabase/snippets/`. Cada arquivo roda numa transação desf
 | `teste_05_clima.sql` | Casos A, B e C do clima, com pagamento completo |
 | `teste_06_saque_uniforme.sql` | Janelas, taxa de saque, estorno, pedido de uniforme e benefício |
 | `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno e match |
+| `teste_08_documento_disponivel.sql` | CPF e CNPJ inválido, cadastrado e disponível antes do cadastro |
 
 Para rodar, depois de `supabase db reset`:
 
