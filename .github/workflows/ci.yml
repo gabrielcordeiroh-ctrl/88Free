@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  testes-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # A CLI 2.106.0 usa a imagem supabase/postgres 17.6.1.134 (ver contexto.md).
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.106.0
+
+      - name: Banco local com migrations e seed
+        run: supabase db start
+
+      - name: Testes de supabase/snippets
+        run: |
+          for f in supabase/snippets/teste_*.sql; do
+            echo "::group::$f"
+            docker exec -i supabase_db_88Free psql -U postgres -v ON_ERROR_STOP=1 < "$f"
+            echo "::endgroup::"
+          done

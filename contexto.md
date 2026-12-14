@@ -106,6 +106,8 @@ Ids passam entre comandos com `set_config('t.nome', valor, true)` e `current_set
 
 Regra nova pede teste novo ou verificação nova num arquivo existente. Rode todos os testes antes de propor commit.
 
+A CI do GitHub Actions (`.github/workflows/ci.yml`) sobe o banco com `supabase db start` (CLI 2.106.0) e roda todos os `teste_*.sql` em cada PR. PR com CI vermelha não entra na `main`.
+
 ## Redação
 
 Todo texto (documentação, mensagens de commit, comentários longos, respostas ao usuário) segue o guia de redação do usuário, em português do Brasil, tom neutro e enciclopédico:
