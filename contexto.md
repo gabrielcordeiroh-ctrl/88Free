@@ -16,17 +16,9 @@ Papéis no app:
 
 Atualizado em 14 de dezembro de 2026.
 
-- A `main` tem as correções de 2 de dezembro de 2026 (migrations `20261202000000` a `20261202000600`), o fluxo de Issues e PRs (PR #2) e os arquivos da Issue #12 só para revisão (PR #15).
-- PRs abertos, em ordem de merge. Cada branch sai da anterior, então o merge nessa ordem não tem conflito:
-  1. #37 (Issues #36 e #25): taxa de intermediação de 15%, repasse da urgência, seguro do turno, estado online e match com broadcast. Migrations `20261210000000` a `20261210000300` e `teste_07`.
-  2. #40 (Issue #38): CI com os testes SQL.
-  3. #41 (Issue #39): `AGENTS.md` novo, `CLAUDE.md` carregando `AGENTS.md` e `contexto.md`.
-  4. Issue #18: `documento_disponivel` e `teste_08`. A seed passou a usar CPF e CNPJ com dígito verificador certo (João 123.456.789-09, Padaria 12.345.678/0001-95).
-  5. Issue #22: tabela `contratos`, bucket `contratos` e `teste_09`.
-  6. Issue #12: `ENDPOINTS_PLAN.md` reescrito a partir das funções e GRANTs atuais. `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql` saíram do repositório.
-  7. Issue #45: `notificacoes` na publicação `supabase_realtime`, para o pop-up de vaga nova.
-  8. Issue #19: modelo de Issue "Dúvida sobre regra do banco", com o rótulo `question`.
-- Com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134, os 7 testes de `supabase/snippets/` passam com 184 verificações na branch do #37.
+- A `main` tem as migrations de 2, 10 e 14 de dezembro de 2026. Os PRs #37, #40, #41, #43, #44, #46, #47 e #48 entraram em 14 de dezembro de 2026 e fecharam as Issues #36, #25, #38, #39, #18, #22, #12, #45 e #19.
+- A CI (`.github/workflows/ci.yml`) roda os 9 testes de `supabase/snippets/` em cada PR.
+- Issue #49: `documento_disponivel` só para o próprio documento, com limite de consultas. O `signUp` com documento de outra conta passa a criar a conta com o documento `NULL`.
 - Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
 - O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
 - Issues que esperam decisão do usuário: #6 a #10 (provedor de clima, gateway de pagamento, PIX, uniforme e push), #11 (premissas dos parâmetros) e #21 (PDF assinado no gov.br).
@@ -48,9 +40,10 @@ Atualizado em 14 de dezembro de 2026.
 | `supabase/migrations/20261210000100_taxa_intermediacao.sql` | Taxa de intermediação de 15% e repasse da urgência |
 | `supabase/migrations/20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
 | `supabase/migrations/20261210000300_match.sql` | Perfil técnico, disponibilidade e match |
-| `supabase/migrations/20261214000000_documento_disponivel.sql` | `documento_disponivel` para o app conferir CPF ou CNPJ antes do `signUp` |
+| `supabase/migrations/20261214000000_documento_disponivel.sql` | Primeira versão de `documento_disponivel` e dígito verificador |
 | `supabase/migrations/20261214000100_contratos.sql` | Tabela `contratos` e bucket privado `contratos` |
 | `supabase/migrations/20261214000200_realtime_notificacoes.sql` | `notificacoes` na publicação `supabase_realtime` |
+| `supabase/migrations/20261214000300_documento_proprio_limite.sql` | `documento_disponivel` só para o próprio documento, limite de consultas |
 | `Documentação_88_free/ENDPOINTS_PLAN.md` | Chamadas do app ao Supabase, com exemplos em Dart |
 | `supabase/seed.sql` | Seed local (usuários com senha `senha123`) |
 | `supabase/snippets/teste_0N_*.sql` | Testes em SQL |
@@ -94,7 +87,7 @@ Não rodar `supabase db reset` nem `supabase db push` sem pedir confirmação ao
 - Anti-CLT: diferença mínima de 2 dias entre diárias no mesmo estabelecimento e no máximo 14 em qualquer período de 30 dias. A regra de 3 dias foi descartada porque tornava o limite de 14 inalcançável.
 - Diária: `confirmado` → `em_andamento` (só pelo ponto) → `pago` (com jornada encerrada). `cancelado` e `pago` são finais. `cancelado_por` é preenchido pelo banco.
 - Uma alocação ativa por vaga (índice parcial `uq_diarias_uma_ativa_por_vaga`).
-- CPF e CNPJ ausentes viram NULL. UNIQUE com NULLs distintos, de propósito. O dígito verificador só é conferido em `documento_disponivel`, que o app chama antes do `signUp`.
+- CPF e CNPJ ausentes viram NULL. UNIQUE com NULLs distintos, de propósito. O dígito verificador só é conferido em `documento_disponivel`. Documento de outra conta no `signUp` vira NULL, e o app avisa depois do login. `documento_disponivel` aceita só o documento da própria conta e tem limite de consultas por usuário (`limite_consultas_documento` em `janela_consultas_documento_minutos`), que vale também para gravar CPF ou CNPJ pelo app. O limite é o que segura a varredura de CPFs, porque o usuário pode trocar os próprios metadados.
 - Views usam `security_invoker = true`.
 - Tabela que o app escuta em tempo real entra na publicação `supabase_realtime` por migration. Hoje só `notificacoes`.
 - Contratos: só a service_role escreve em `contratos`. O app sobe o PDF no bucket `contratos`, na pasta `<trabalhador_id>/`. Políticas do bucket ficam em `storage.objects` na mesma migration. Colunas de `storage.buckets` criadas pelo serviço de Storage (`allowed_mime_types`, `file_size_limit`) não existem no `supabase db start` sem o Storage, então a migration testa a coluna antes de usar.

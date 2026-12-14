@@ -25,6 +25,7 @@ As migrations ficam em `supabase/migrations/` e rodam nesta ordem.
 | `20261214000000_documento_disponivel.sql` | Conferência de CPF ou CNPJ antes do cadastro |
 | `20261214000100_contratos.sql` | Tabela `contratos` e bucket privado `contratos` no Storage |
 | `20261214000200_realtime_notificacoes.sql` | `notificacoes` na publicação `supabase_realtime` |
+| `20261214000300_documento_proprio_limite.sql` | `documento_disponivel` só para o próprio documento, limite de consultas e cadastro com documento repetido |
 
 Os valores novos de enum ficam num arquivo separado porque o PostgreSQL não aceita usar um valor de enum na mesma transação em que ele foi criado.
 
@@ -120,11 +121,21 @@ A trigger `on_auth_user_created` roda depois de cada cadastro no Supabase Auth e
 
 CPF, CNPJ e telefone são normalizados para só dígitos. Valor ausente, com tamanho errado ou com todos os dígitos iguais vira `NULL`. A versão anterior gravava `00000000000` e `00000000000000`, e o segundo cadastro sem CPF falharia com a UNIQUE.
 
-`cpf` e `cnpj` têm UNIQUE com a semântica padrão do PostgreSQL (NULLs distintos). Vários cadastros incompletos podem ter `NULL` ao mesmo tempo, e um CPF preenchido só existe uma vez. `NULLS NOT DISTINCT` não foi usado porque permitiria só um cadastro sem CPF em toda a base. Um CPF repetido faz o cadastro falhar com a mensagem genérica `Database error saving new user`.
+`cpf` e `cnpj` têm UNIQUE com a semântica padrão do PostgreSQL (NULLs distintos). Vários cadastros incompletos podem ter `NULL` ao mesmo tempo, e um CPF preenchido só existe uma vez. `NULLS NOT DISTINCT` não foi usado porque permitiria só um cadastro sem CPF em toda a base.
 
-O app confere o documento antes do `signUp` com `documento_disponivel(documento)`, que aceita `anon` e devolve `invalido` (tamanho diferente de 11 ou 14 dígitos, todos os dígitos iguais, dígito verificador errado ou letra no texto), `cadastrado` (já existe em `profiles.cpf` ou `estabelecimentos.cnpj`) ou `disponivel`. Pontos, traço, barra e espaços são ignorados. A função não devolve nenhum dado do cadastro existente. O dígito verificador é calculado por `interno.documento_valido`. O `handle_new_user` não confere o dígito verificador, então um cadastro feito sem passar pelo app ainda aceita documento com dígito errado.
+Desde a Issue #49, um CPF ou CNPJ que já existe em outra conta não derruba o `signUp`. O cadastro é criado com o documento `NULL`. Dois cadastros simultâneos com o mesmo documento ainda podem esbarrar na UNIQUE.
 
-Qualquer pessoa sem login consegue saber se um CPF tem conta na 88Free. O banco não limita o número de consultas. Se houver abuso, a chamada passa a ser feita por uma Edge Function com limite de taxa.
+Depois do login, o app confere o documento com `documento_disponivel(documento)`. Ela devolve `invalido` (tamanho diferente de 11 ou 14 dígitos, todos os dígitos iguais, dígito verificador errado ou letra no texto), `cadastrado` (o documento está em outra conta) ou `disponivel`. Pontos, traço, barra e espaços são ignorados. A função não devolve nenhum dado do cadastro existente. O dígito verificador é calculado por `interno.documento_valido`. O `handle_new_user` não confere o dígito verificador.
+
+Regras de acesso de `documento_disponivel`:
+
+- `anon` não chama a função.
+- O usuário logado só consulta o documento da própria conta: o CPF ou CNPJ dos metadados do cadastro (`raw_user_meta_data`), o `profiles.cpf` ou o `estabelecimentos.cnpj` dele. Outro documento é recusado com "Só é possível consultar o CPF ou CNPJ da própria conta.".
+- Cada usuário faz no máximo `limite_consultas_documento` consultas (padrão 5) em `janela_consultas_documento_minutos` (padrão 60). A consulta que passa do limite é recusada com "Limite de 5 consultas de CPF ou CNPJ em 60 minutos atingido.". As consultas ficam em `interno.consultas_documento`, fora da API.
+- Gravar CPF em `profiles` ou CNPJ em `estabelecimentos` pelo app conta no mesmo limite (triggers `trg_limitar_troca_cpf` e `trg_limitar_troca_cnpj`). Sem isso, o erro da UNIQUE revelaria documentos de outras contas sem limite.
+- A service_role e o SQL Editor consultam qualquer documento, sem limite.
+
+O usuário muda os próprios metadados com `auth.updateUser`, então o "documento da própria conta" pode ser trocado. Nesse caso o limite de consultas é o que impede uma varredura de CPFs.
 
 O trabalhador só aceita vagas com CPF preenchido. O estabelecimento só publica vagas com CNPJ preenchido.
 
@@ -420,7 +431,7 @@ A média de notas sai de `obter_reputacao_trabalhador(id)` e `obter_reputacao_es
 | `solicitar_saque(valor)` | Trabalhador | Saque com taxa fora da janela |
 | `meu_status_uniforme()` | Trabalhador | Uniforme entregue e benefício ativo |
 | `obter_perfis_publicos(ids)` | Autenticados | Dados públicos de trabalhadores |
-| `documento_disponivel(documento)` | Anônimos e autenticados | Estado do CPF ou CNPJ antes do `signUp` |
+| `documento_disponivel(documento)` | Autenticados, só o próprio documento, com limite | Estado do CPF ou CNPJ da própria conta |
 | `obter_reputacao_trabalhador(id)`, `obter_reputacao_estabelecimento(id)` | Autenticados | Média e total de avaliações |
 | `previa_valores_vaga(vaga)` | Autenticados | Valores da vaga para o trabalhador e para o estabelecimento |
 | `sugerir_trabalhadores(vaga, limite)` | ADM | Trabalhadores do match, por pontuação |
@@ -456,6 +467,8 @@ A média de notas sai de `obter_reputacao_trabalhador(id)` e `obter_reputacao_es
 | `match_peso_experiencia` | 0,25 |
 | `match_nota_sem_avaliacao` | 3,00 |
 | `match_experiencia_referencia` | 10 |
+| `limite_consultas_documento` | 5 |
+| `janela_consultas_documento_minutos` | 60 |
 
 ## Integrações externas e premissas
 
@@ -514,7 +527,7 @@ Os testes ficam em `supabase/snippets/`. Cada arquivo roda numa transação desf
 | `teste_05_clima.sql` | Casos A, B e C do clima, com pagamento completo |
 | `teste_06_saque_uniforme.sql` | Janelas, taxa de saque, estorno, pedido de uniforme e benefício |
 | `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno, match e publicação no Realtime |
-| `teste_08_documento_disponivel.sql` | CPF e CNPJ inválido, cadastrado e disponível antes do cadastro |
+| `teste_08_documento_disponivel.sql` | Consulta do próprio CPF ou CNPJ, recusa de documento alheio, cadastro com documento repetido e limite de consultas |
 | `teste_09_contratos.sql` | Leitura de contratos pelas partes, bloqueio de escrita pelo app e pastas do bucket |
 
 Para rodar, depois de `supabase db reset`:
