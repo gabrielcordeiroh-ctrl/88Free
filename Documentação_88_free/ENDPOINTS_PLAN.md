@@ -4,6 +4,8 @@ Este documento lista as chamadas que o app Flutter faz ao Supabase, com o pacote
 
 O app escreve só nas colunas com GRANT para `authenticated`. Valores, taxas e status internos são calculados pelo banco, e qualquer outra coluna enviada pelo app é recusada com `permission denied`. Erros de regra de negócio chegam como `PostgrestException` com a mensagem em português, que o app pode mostrar ao usuário.
 
+Dúvida sobre uma regra ou resultado diferente do esperado vira Issue neste repositório, com o modelo "Dúvida sobre regra do banco" (`.github/ISSUE_TEMPLATE/duvida-regra-banco.yml`), que aplica o rótulo `question`.
+
 Coordenadas vão como texto EWKT, com longitude antes da latitude: `'SRID=4326;POINT(-46.7656 -1.0536)'`.
 
 ## Cadastro e login

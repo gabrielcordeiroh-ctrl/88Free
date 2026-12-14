@@ -1,0 +1,54 @@
+name: Dúvida sobre regra do banco
+description: O app recebeu do Supabase um resultado ou erro diferente do esperado.
+title: "Dúvida: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de abrir, confira a regra em `Documentação_88_free/DOCUMENTACAO_BANCO_88FREE.md` e a chamada em `Documentação_88_free/ENDPOINTS_PLAN.md`. Não cole CPF, telefone, e-mail ou token de usuário real.
+  - type: input
+    id: tela
+    attributes:
+      label: Tela ou fluxo do app
+      placeholder: "Home do freelancer, aceite de vaga"
+    validations:
+      required: true
+  - type: textarea
+    id: chamada
+    attributes:
+      label: Chamada feita ao Supabase
+      description: Tabela ou RPC, método e parâmetros.
+      render: dart
+      placeholder: "await supabase.from('diarias_realizadas').insert({'vaga_id': '...', 'trabalhador_id': '...'});"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+  - type: textarea
+    id: obtido
+    attributes:
+      label: Resultado obtido
+      description: Inclua a mensagem de erro completa (código e texto da PostgrestException).
+    validations:
+      required: true
+  - type: dropdown
+    id: usuario
+    attributes:
+      label: Usuário de teste
+      options:
+        - trabalhador@88free.com (João, trabalhador)
+        - trabalhadora@88free.com (Maria, trabalhadora)
+        - contratante@88free.com (Padaria Central)
+        - Outro (descrever abaixo)
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Banco usado
+      placeholder: "Supabase local depois de supabase db reset, ou projeto remoto"
