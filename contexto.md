@@ -23,10 +23,10 @@ Atualizado em 14 de dezembro de 2026.
   3. #41 (Issue #39): `AGENTS.md` novo, `CLAUDE.md` carregando `AGENTS.md` e `contexto.md`.
   4. Issue #18: `documento_disponivel` e `teste_08`. A seed passou a usar CPF e CNPJ com dígito verificador certo (João 123.456.789-09, Padaria 12.345.678/0001-95).
   5. Issue #22: tabela `contratos`, bucket `contratos` e `teste_09`.
+  6. Issue #12: `ENDPOINTS_PLAN.md` reescrito a partir das funções e GRANTs atuais. `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql` saíram do repositório.
 - Com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134, os 7 testes de `supabase/snippets/` passam com 184 verificações na branch do #37.
 - Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
 - O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
-- Os arquivos da Issue #12 (`Documentação_88_free/ENDPOINTS_PLAN.md`, `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql`) não seguem as convenções deste arquivo e ficam fora de `supabase/migrations/`, então não são aplicados.
 - Issues que esperam decisão do usuário: #6 a #10 (provedor de clima, gateway de pagamento, PIX, uniforme e push), #11 (premissas dos parâmetros) e #21 (PDF assinado no gov.br).
 - Issues do app Flutter (#4, #26 a #35) e do validador (#20, #23, #24) dependem da branch `feat/validador-contratos`, que não está no GitHub (Issue #20).
 
@@ -48,6 +48,7 @@ Atualizado em 14 de dezembro de 2026.
 | `supabase/migrations/20261210000300_match.sql` | Perfil técnico, disponibilidade e match |
 | `supabase/migrations/20261214000000_documento_disponivel.sql` | `documento_disponivel` para o app conferir CPF ou CNPJ antes do `signUp` |
 | `supabase/migrations/20261214000100_contratos.sql` | Tabela `contratos` e bucket privado `contratos` |
+| `Documentação_88_free/ENDPOINTS_PLAN.md` | Chamadas do app ao Supabase, com exemplos em Dart |
 | `supabase/seed.sql` | Seed local (usuários com senha `senha123`) |
 | `supabase/snippets/teste_0N_*.sql` | Testes em SQL |
 
@@ -75,6 +76,7 @@ Não rodar `supabase db reset` nem `supabase db push` sem pedir confirmação ao
 - Comentários e mensagens de erro em português.
 - Valores de negócio (percentuais, taxas, limites, raio) ficam na tabela de linha única `parametros_plataforma` e são lidos por `interno.parametros()`. Não fixar números no código.
 - Datas de negócio são comparadas no horário de Brasília com `interno.data_local()`.
+- Função RPC nova ou GRANT de coluna novo para o app entra também em `Documentação_88_free/ENDPOINTS_PLAN.md`, com o exemplo da chamada em Dart.
 
 ## Decisões de arquitetura
 
