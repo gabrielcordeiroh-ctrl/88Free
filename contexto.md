@@ -25,6 +25,7 @@ Atualizado em 14 de dezembro de 2026.
   5. Issue #22: tabela `contratos`, bucket `contratos` e `teste_09`.
   6. Issue #12: `ENDPOINTS_PLAN.md` reescrito a partir das funções e GRANTs atuais. `supabase/politicas_rls.sql` e `supabase/regras_negocio.sql` saíram do repositório.
   7. Issue #45: `notificacoes` na publicação `supabase_realtime`, para o pop-up de vaga nova.
+  8. Issue #19: modelo de Issue "Dúvida sobre regra do banco", com o rótulo `question`.
 - Com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134, os 7 testes de `supabase/snippets/` passam com 184 verificações na branch do #37.
 - Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
 - O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
