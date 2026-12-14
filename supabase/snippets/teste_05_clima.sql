@@ -86,9 +86,9 @@ VALUES (current_setting('t.a')::UUID, '33333333-3333-3333-3333-333333333333');
 SELECT public.registrar_clima_vaga(current_setting('t.a')::UUID, 'ruim', '{"chuva_mm": 25}',
        (SELECT data_diaria - INTERVAL '2 hours' FROM public.vagas WHERE id = current_setting('t.a')::UUID));
 SELECT pg_temp.confere(
-    (SELECT adicional_clima_trabalhador = 30 AND retencao_clima_plataforma = 0 AND total_trabalhador = 230
+    (SELECT adicional_clima_trabalhador = 30 AND retencao_clima_plataforma = 0 AND total_trabalhador = 200
        FROM public.vw_fechamento_diarias WHERE vaga_id = current_setting('t.a')::UUID),
-    'A: ruim no dia, trabalhador recebe 200 + 30');
+    'A: ruim no dia, trabalhador recebe 200 - 30 (15%) + 30 de clima');
 
 -- Caso B: criada com clima bom, API informa ruim depois ------------------
 WITH v AS (
@@ -136,9 +136,9 @@ SELECT public.registrar_clima_vaga(current_setting('t.b')::UUID, 'bom', NULL,
        (SELECT data_diaria - INTERVAL '1 hour' FROM public.vagas WHERE id = current_setting('t.b')::UUID));
 SELECT pg_temp.confere(
     (SELECT adicional_clima_trabalhador = 0 AND retencao_clima_plataforma = 15
-            AND total_estabelecimento = 115 AND total_trabalhador = 100
+            AND total_estabelecimento = 115 AND total_trabalhador = 85 AND receita_plataforma = 30
        FROM public.vw_fechamento_diarias WHERE vaga_id = current_setting('t.b')::UUID),
-    'B2: bom no dia, estabelecimento paga 115, trabalhador recebe 100, 88Free fica com 15');
+    'B2: bom no dia, estabelecimento paga 115, trabalhador recebe 85, 88Free fica com 15 de clima + 15 de taxa');
 
 -- Caso C com pagamento completo ----------------------------------------------
 -- Vaga daqui a 1 hora com clima ruim, valor 120: adicional 18, taxa de urgência 24.
@@ -168,9 +168,9 @@ UPDATE public.diarias_realizadas SET status_alocacao = 'pago' WHERE id = current
 
 SELECT pg_temp.como(NULL);
 SELECT pg_temp.confere(
-    (SELECT sum(valor) = 120 FROM public.transacoes_financeiras
+    (SELECT sum(valor) = 126 FROM public.transacoes_financeiras
       WHERE vaga_id = current_setting('t.c')::UUID),
-    'C: trabalhador recebe só os 120 da diária');
+    'C: trabalhador recebe 120 - 18 (15%) + 24 de urgência = 126');
 SELECT pg_temp.confere(
     NOT EXISTS (SELECT 1 FROM public.transacoes_financeiras
                  WHERE vaga_id = current_setting('t.c')::UUID AND tipo = 'adicional_clima'),
@@ -180,9 +180,13 @@ SELECT pg_temp.confere(
       WHERE vaga_id = current_setting('t.c')::UUID AND origem = 'retencao_clima'),
     'C: R$ 18 de adicional ficam com a 88Free');
 SELECT pg_temp.confere(
-    (SELECT valor = 24 FROM public.receitas_plataforma
-      WHERE vaga_id = current_setting('t.c')::UUID AND origem = 'taxa_urgencia'),
-    'C: taxa de urgência de R$ 24 também é receita');
+    (SELECT valor = 18 FROM public.receitas_plataforma
+      WHERE vaga_id = current_setting('t.c')::UUID AND origem = 'taxa_intermediacao'),
+    'C: taxa de intermediação de R$ 18 é receita');
+SELECT pg_temp.confere(
+    (SELECT valor = 24 FROM public.transacoes_financeiras
+      WHERE vaga_id = current_setting('t.c')::UUID AND tipo = 'adicional_urgencia'),
+    'C: taxa de urgência de R$ 24 é repassada ao trabalhador');
 
 -- Vaga concluída não recebe mais leitura de clima.
 SELECT pg_temp.espera_erro(format(

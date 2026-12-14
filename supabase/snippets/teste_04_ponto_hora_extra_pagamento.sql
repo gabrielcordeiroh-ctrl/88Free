@@ -176,24 +176,32 @@ SELECT pg_temp.confere(
     (SELECT status = 'concluida' FROM public.vagas WHERE id = current_setting('t.vaga')::UUID),
     'vaga passa para concluida após o pagamento (item 10)');
 SELECT pg_temp.confere(
-    (SELECT valor_base = 160 AND taxa_urgencia = 32 AND valor_horas_extras = 30
-            AND total_trabalhador = 190 AND total_estabelecimento = 222 AND receita_plataforma = 32
+    (SELECT valor_base = 160 AND taxa_intermediacao = 24 AND taxa_urgencia = 32 AND valor_horas_extras = 30
+            AND total_trabalhador = 198 AND total_estabelecimento = 222 AND receita_plataforma = 24
        FROM public.vw_fechamento_diarias WHERE diaria_id = current_setting('t.diaria')::UUID),
-    'fechamento: trabalhador 190, estabelecimento 222, 88Free 32');
+    'fechamento: trabalhador 198 (160 - 24 + 32 + 30), estabelecimento 222, 88Free 24');
 
 SELECT pg_temp.como('11111111-1111-1111-1111-111111111111');
-SELECT pg_temp.confere(public.obter_meu_saldo() = 190, 'saldo do trabalhador = 160 + 30 (sem a taxa de urgência)');
+SELECT pg_temp.confere(public.obter_meu_saldo() = 198, 'saldo do trabalhador = 136 líquido + 32 de urgência + 30 de hora extra');
 SELECT pg_temp.confere(
-    (SELECT count(*) = 2 FROM public.transacoes_financeiras
+    (SELECT count(*) = 3 FROM public.transacoes_financeiras
       WHERE trabalhador_id = '11111111-1111-1111-1111-111111111111'
-        AND tipo IN ('entrada_diaria', 'hora_extra')),
-    'extrato tem entrada_diaria e hora_extra separadas');
+        AND tipo IN ('entrada_diaria', 'adicional_urgencia', 'hora_extra')),
+    'extrato tem entrada_diaria, adicional_urgencia e hora_extra separadas');
+SELECT pg_temp.confere(
+    (SELECT valor = 136 FROM public.transacoes_financeiras
+      WHERE vaga_id = current_setting('t.vaga')::UUID AND tipo = 'entrada_diaria'),
+    'entrada_diaria é o líquido: 160 - 15% = 136');
 
 SELECT pg_temp.como(NULL);
 SELECT pg_temp.confere(
-    (SELECT valor = 32 FROM public.receitas_plataforma
-      WHERE diaria_id = current_setting('t.diaria')::UUID AND origem = 'taxa_urgencia'),
-    'taxa de urgência lançada como receita da 88Free');
+    (SELECT valor = 24 FROM public.receitas_plataforma
+      WHERE diaria_id = current_setting('t.diaria')::UUID AND origem = 'taxa_intermediacao'),
+    'taxa de intermediação de 15% lançada como receita da 88Free');
+SELECT pg_temp.confere(
+    NOT EXISTS (SELECT 1 FROM public.receitas_plataforma
+                 WHERE diaria_id = current_setting('t.diaria')::UUID AND origem = 'taxa_urgencia'),
+    'taxa de urgência não é mais receita da 88Free');
 
 -- 7. Avaliações (itens 4, 5 e 6) ----------------------------------------------
 SELECT set_config('t.estab', (SELECT estabelecimento_id FROM public.vagas
