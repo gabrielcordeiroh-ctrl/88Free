@@ -83,7 +83,7 @@ SELECT pg_temp.espera_erro($sql$
     INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     VALUES ('66666666-6666-6666-6666-666666666666', '00000000-0000-0000-0000-000000000000',
             'authenticated', 'authenticated', 'duplicado@teste.com',
-            '{"tipo_usuario": "trabalhador", "full_name": "Duplicado", "cpf": "12345678901"}', NOW(), NOW())
+            '{"tipo_usuario": "trabalhador", "full_name": "Duplicado", "cpf": "12345678909"}', NOW(), NOW())
 $sql$, 'profiles_cpf_unico', 'CPF duplicado é recusado');
 
 -- Dois cadastros com CPF NULL convivem (UNIQUE com NULLS DISTINCT).
@@ -127,7 +127,7 @@ VALUES ((SELECT id FROM public.vagas WHERE valor_pagamento = 120.00 LIMIT 1), '1
 
 SELECT pg_temp.como('22222222-2222-2222-2222-222222222222');
 SELECT pg_temp.confere(
-    (SELECT cpf FROM public.profiles WHERE id = '11111111-1111-1111-1111-111111111111') = '12345678901',
+    (SELECT cpf FROM public.profiles WHERE id = '11111111-1111-1111-1111-111111111111') = '12345678909',
     'contratante vê o perfil do trabalhador alocado na vaga dele');
 
 -- O usuário não altera o próprio e-mail pelo perfil (coluna sem GRANT).
