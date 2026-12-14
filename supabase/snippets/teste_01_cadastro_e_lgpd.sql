@@ -78,13 +78,14 @@ SELECT pg_temp.confere(
     (SELECT cnpj IS NULL FROM public.estabelecimentos WHERE dono_id = '55555555-5555-5555-5555-555555555555'),
     'cadastro de contratante sem CNPJ grava NULL');
 
--- CPF já usado por outra conta.
-SELECT pg_temp.espera_erro($sql$
-    INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    VALUES ('66666666-6666-6666-6666-666666666666', '00000000-0000-0000-0000-000000000000',
-            'authenticated', 'authenticated', 'duplicado@teste.com',
-            '{"tipo_usuario": "trabalhador", "full_name": "Duplicado", "cpf": "12345678909"}', NOW(), NOW())
-$sql$, 'profiles_cpf_unico', 'CPF duplicado é recusado');
+-- CPF já usado por outra conta: o cadastro é criado com CPF NULL (Issue #49).
+INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+VALUES ('66666666-6666-6666-6666-666666666666', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'duplicado@teste.com',
+        '{"tipo_usuario": "trabalhador", "full_name": "Duplicado", "cpf": "12345678909"}', NOW(), NOW());
+SELECT pg_temp.confere(
+    (SELECT cpf IS NULL FROM public.profiles WHERE id = '66666666-6666-6666-6666-666666666666'),
+    'CPF de outra conta no cadastro grava NULL');
 
 -- Dois cadastros com CPF NULL convivem (UNIQUE com NULLS DISTINCT).
 SELECT pg_temp.confere(

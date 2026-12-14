@@ -13,9 +13,6 @@ Coordenadas vão como texto EWKT, com longitude antes da latitude: `'SRID=4326;P
 O tipo de conta vai nos metadados do `signUp`. A trigger `handle_new_user` cria a linha em `profiles` (trabalhador) ou em `estabelecimentos` (contratante).
 
 ```dart
-// Antes do signUp: 'invalido', 'cadastrado' ou 'disponivel'. Aceita usuário sem login.
-final estado = await supabase.rpc('documento_disponivel', params: {'p_documento': cpfOuCnpj});
-
 // Trabalhador
 await supabase.auth.signUp(email: email, password: senha, data: {
   'tipo_usuario': 'trabalhador',
@@ -33,9 +30,13 @@ await supabase.auth.signUp(email: email, password: senha, data: {
 });
 
 await supabase.auth.signInWithPassword(email: email, password: senha);
+
+// Depois do login: 'invalido', 'cadastrado' (em outra conta) ou 'disponivel'.
+// Só o documento da própria conta, até 5 consultas por hora.
+final estado = await supabase.rpc('documento_disponivel', params: {'p_documento': cpfOuCnpj});
 ```
 
-CPF e CNPJ podem ir com pontuação. Um documento repetido faz o `signUp` falhar com `Database error saving new user`, por isso a conferência com `documento_disponivel` vem antes.
+CPF e CNPJ podem ir com pontuação. Um documento que já existe em outra conta não derruba o `signUp`. A conta é criada com o documento vazio. Depois do login, o app chama `documento_disponivel` com o documento informado no cadastro. Com `cadastrado`, mostra que o documento já tem conta e pede outro. A correção vai em `auth.updateUser(UserAttributes(data: {'cpf': novo}))` e depois em `profiles.cpf` (ou `estabelecimentos.cnpj`). A função recusa documento de outra pessoa e a sexta consulta na hora, com mensagens em português que o app pode mostrar. Trocar CPF ou CNPJ no perfil conta no mesmo limite.
 
 ## Perfil do trabalhador
 
