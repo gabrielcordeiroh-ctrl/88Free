@@ -452,4 +452,11 @@ SELECT pg_temp.confere(
 SELECT pg_temp.espera_erro('SELECT * FROM public.vagas_compativeis()',
     'Somente trabalhadores', 'contratante não usa vagas_compativeis');
 
+-- Realtime: o pop-up de vaga nova depende de notificacoes na publicação (Issue #45).
+SELECT pg_temp.como(NULL);
+SELECT pg_temp.confere(
+    EXISTS (SELECT 1 FROM pg_publication_tables
+             WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'notificacoes'),
+    'notificacoes está na publicação supabase_realtime');
+
 ROLLBACK;

@@ -24,6 +24,7 @@ As migrations ficam em `supabase/migrations/` e rodam nesta ordem.
 | `20261210000300_match.sql` | Perfil técnico, estado online, match, broadcast de vaga e regras anti-CLT em funções auxiliares |
 | `20261214000000_documento_disponivel.sql` | Conferência de CPF ou CNPJ antes do cadastro |
 | `20261214000100_contratos.sql` | Tabela `contratos` e bucket privado `contratos` no Storage |
+| `20261214000200_realtime_notificacoes.sql` | `notificacoes` na publicação `supabase_realtime` |
 
 Os valores novos de enum ficam num arquivo separado porque o PostgreSQL não aceita usar um valor de enum na mesma transação em que ele foi criado.
 
@@ -394,7 +395,7 @@ Cada notificação vai para um trabalhador (`trabalhador_id`) ou para um estabel
 | `vaga_preenchida` | Trabalhador | A vaga recebida foi aceita por outro |
 | `convite_vaga` | Trabalhador | Estabelecimento convidou para a vaga |
 
-O banco só grava a notificação. O envio de push depende do app escutar a tabela pelo Realtime ou de uma Edge Function ligada a um webhook de banco.
+O banco grava a notificação. A tabela está na publicação `supabase_realtime`, e o app com a tela aberta recebe cada INSERT pelo Realtime, que aplica o RLS da tabela. Com o app fechado, o aviso depende de push por uma Edge Function ligada a um webhook de banco (Issue #10).
 
 ## Avaliações
 
@@ -512,7 +513,7 @@ Os testes ficam em `supabase/snippets/`. Cada arquivo roda numa transação desf
 | `teste_04_ponto_hora_extra_pagamento.sql` | Ponto digital, hora extra, pagamento, fechamento, avaliações |
 | `teste_05_clima.sql` | Casos A, B e C do clima, com pagamento completo |
 | `teste_06_saque_uniforme.sql` | Janelas, taxa de saque, estorno, pedido de uniforme e benefício |
-| `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno e match |
+| `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno, match e publicação no Realtime |
 | `teste_08_documento_disponivel.sql` | CPF e CNPJ inválido, cadastrado e disponível antes do cadastro |
 | `teste_09_contratos.sql` | Leitura de contratos pelas partes, bloqueio de escrita pelo app e pastas do bucket |
 
