@@ -22,6 +22,7 @@ Atualizado em 14 de dezembro de 2026.
   2. #40 (Issue #38): CI com os testes SQL.
   3. #41 (Issue #39): `AGENTS.md` novo, `CLAUDE.md` carregando `AGENTS.md` e `contexto.md`.
   4. Issue #18: `documento_disponivel` e `teste_08`. A seed passou a usar CPF e CNPJ com dígito verificador certo (João 123.456.789-09, Padaria 12.345.678/0001-95).
+  5. Issue #22: tabela `contratos`, bucket `contratos` e `teste_09`.
 - Com a CLI 2.106.0 e a imagem `supabase/postgres` 17.6.1.134, os 7 testes de `supabase/snippets/` passam com 184 verificações na branch do #37.
 - Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
 - O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
@@ -46,6 +47,7 @@ Atualizado em 14 de dezembro de 2026.
 | `supabase/migrations/20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
 | `supabase/migrations/20261210000300_match.sql` | Perfil técnico, disponibilidade e match |
 | `supabase/migrations/20261214000000_documento_disponivel.sql` | `documento_disponivel` para o app conferir CPF ou CNPJ antes do `signUp` |
+| `supabase/migrations/20261214000100_contratos.sql` | Tabela `contratos` e bucket privado `contratos` |
 | `supabase/seed.sql` | Seed local (usuários com senha `senha123`) |
 | `supabase/snippets/teste_0N_*.sql` | Testes em SQL |
 
@@ -89,6 +91,7 @@ Não rodar `supabase db reset` nem `supabase db push` sem pedir confirmação ao
 - Uma alocação ativa por vaga (índice parcial `uq_diarias_uma_ativa_por_vaga`).
 - CPF e CNPJ ausentes viram NULL. UNIQUE com NULLs distintos, de propósito. O dígito verificador só é conferido em `documento_disponivel`, que o app chama antes do `signUp`.
 - Views usam `security_invoker = true`.
+- Contratos: só a service_role escreve em `contratos`. O app sobe o PDF no bucket `contratos`, na pasta `<trabalhador_id>/`. Políticas do bucket ficam em `storage.objects` na mesma migration. Colunas de `storage.buckets` criadas pelo serviço de Storage (`allowed_mime_types`, `file_size_limit`) não existem no `supabase db start` sem o Storage, então a migration testa a coluna antes de usar.
 - Seguro do turno: um registro em `seguros_turno` por diária, criado no aceite. A cobertura começa na confirmação do início e termina no encerramento da jornada. A apólice vem de um job externo da service_role.
 - Match: candidato é quem declarou a função, está online, está no raio, não tem outra diária no horário e passa no anti-CLT. A vaga nova vai em broadcast para todos os candidatos, e o primeiro que aceita leva. A pontuação só ordena listas. Pesos em `parametros_plataforma`, cálculo em `interno.candidatos_match`. As regras anti-CLT ficam em `interno.conflito_intervalo_anti_clt` e `interno.maximo_diarias_janela_30_dias`, usadas pelo aceite e pelo match. A alocação continua sendo o aceite do trabalhador.
 - Integrações externas (clima, gateways, push) não rodam no banco. A extensão `http` foi removida. Funções para jobs externos só aceitam a service_role.

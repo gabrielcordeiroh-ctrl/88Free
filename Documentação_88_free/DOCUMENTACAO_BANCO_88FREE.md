@@ -23,6 +23,7 @@ As migrations ficam em `supabase/migrations/` e rodam nesta ordem.
 | `20261210000200_seguro_turno.sql` | Seguro de acidentes pessoais por turno |
 | `20261210000300_match.sql` | Perfil técnico, estado online, match, broadcast de vaga e regras anti-CLT em funções auxiliares |
 | `20261214000000_documento_disponivel.sql` | Conferência de CPF ou CNPJ antes do cadastro |
+| `20261214000100_contratos.sql` | Tabela `contratos` e bucket privado `contratos` no Storage |
 
 Os valores novos de enum ficam num arquivo separado porque o PostgreSQL não aceita usar um valor de enum na mesma transação em que ele foi criado.
 
@@ -63,6 +64,7 @@ Os usuários e vagas criados por essa seed no projeto remoto precisam ser apagad
 | `pedidos_uniforme` | Pedidos de uniforme | Criação e cancelamento do pedido pendente |
 | `seguros_turno` | Seguro de acidentes pessoais de cada diária | Não |
 | `trabalhador_funcoes` | Funções que o trabalhador declara exercer (perfil técnico) | Próprias funções |
+| `contratos` | Contrato assinado no gov.br e resultado da validação | Não |
 
 Relações principais:
 
@@ -102,6 +104,7 @@ As funções auxiliares das políticas ficam no schema `interno`, que não é ex
 | `pedidos_uniforme` | Próprios pedidos | Próprio pedido | Próprio pedido, coluna `status` | Não |
 | `seguros_turno` | Participantes da diária | Não | Não | Não |
 | `trabalhador_funcoes` | Próprias funções | Próprio perfil | Não | Próprias funções |
+| `contratos` | Trabalhador e dono do estabelecimento | Não | Não | Não |
 | `parametros_plataforma`, `janelas_saque`, `produtos_uniforme` | Todos os autenticados | Não | Não | Não |
 | `receitas_plataforma` | Não | Não | Não | Não |
 
@@ -351,6 +354,22 @@ A alocação continua sendo o aceite do trabalhador. Vaga de estabelecimento sem
 
 As regras anti-vínculo passaram para `interno.conflito_intervalo_anti_clt` e `interno.maximo_diarias_janela_30_dias`, usadas pelas triggers do aceite e pelo match. As mensagens de erro não mudaram.
 
+## Contratos
+
+O contrato entre trabalhador e estabelecimento é um PDF gerado pelo app e assinado pelo trabalhador no gov.br. O trabalhador sobe o PDF assinado para o bucket privado `contratos` do Storage, na pasta com o próprio id (`<trabalhador_id>/<arquivo>.pdf`). Uma Edge Function com a service_role (Issue #23) chama o serviço de validação e grava o resultado em `contratos`. O app só lê a tabela.
+
+| Coluna | Conteúdo |
+|---|---|
+| `trabalhador_id`, `estabelecimento_id` | Partes do contrato |
+| `url_documento` | Caminho do objeto no bucket, sempre dentro da pasta do trabalhador |
+| `hash_original` | SHA-256 do PDF gerado pelo app, antes da assinatura, em hexadecimal minúsculo |
+| `status` | `pendente`, `assinatura_valida`, `aprovado`, `rejeitado` ou `erro` |
+| `meta_dados_extraidos` | JSON com os dados do certificado e o motivo da rejeição |
+
+`rejeitado` é problema no documento e pede novo envio. `erro` é falha do sistema (rede ou validador) e o job tenta de novo. O índice parcial `idx_contratos_para_validar` lista os contratos em `pendente`, `assinatura_valida` e `erro`.
+
+O bucket aceita só PDF de até 10 MB. O trabalhador sobe e lê arquivos só na própria pasta. Contratante não sobe arquivo, e não há UPDATE nem DELETE de arquivo pelo app. O estabelecimento lê a linha de `contratos`, mas não o arquivo. Se precisar do PDF, a Edge Function gera uma URL assinada.
+
 ## Notificações
 
 Cada notificação vai para um trabalhador (`trabalhador_id`) ou para um estabelecimento (`estabelecimento_id`), nunca os dois. O dono do estabelecimento lê as notificações dele. A coluna `tipo` identifica o evento.
@@ -447,6 +466,7 @@ Dependem de código fora do banco:
 - Gateway e logística do uniforme. Atualizam `pedidos_uniforme.status` com a service_role.
 - Push de notificações. Realtime ou Edge Function sobre `notificacoes`.
 - Seguradora. Job da service_role que lê `seguros_para_emitir`, pede a apólice e grava com `registrar_apolice_seguro`.
+- Validação de contratos. Edge Function `validar-contrato` (Issue #23) chama o serviço Python e grava em `contratos` com a service_role.
 
 Premissas de negócio adotadas, que precisam de validação:
 
@@ -494,6 +514,7 @@ Os testes ficam em `supabase/snippets/`. Cada arquivo roda numa transação desf
 | `teste_06_saque_uniforme.sql` | Janelas, taxa de saque, estorno, pedido de uniforme e benefício |
 | `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno e match |
 | `teste_08_documento_disponivel.sql` | CPF e CNPJ inválido, cadastrado e disponível antes do cadastro |
+| `teste_09_contratos.sql` | Leitura de contratos pelas partes, bloqueio de escrita pelo app e pastas do bucket |
 
 Para rodar, depois de `supabase db reset`:
 
