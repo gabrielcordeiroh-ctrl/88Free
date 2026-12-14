@@ -14,15 +14,43 @@ Papéis no app:
 
 ## Estado atual
 
-Atualizado em 14 de dezembro de 2026.
+Atualizado em 14 de dezembro de 2026, no fim do dia.
 
-- A `main` tem as migrations de 2, 10 e 14 de dezembro de 2026. Os PRs #37, #40, #41, #43, #44, #46, #47 e #48 entraram em 14 de dezembro de 2026 e fecharam as Issues #36, #25, #38, #39, #18, #22, #12, #45 e #19.
-- A CI (`.github/workflows/ci.yml`) roda os 9 testes de `supabase/snippets/` em cada PR.
-- Issue #49: `documento_disponivel` só para o próprio documento, com limite de consultas. O `signUp` com documento de outra conta passa a criar a conta com o documento `NULL`.
-- Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase (Issue #5). Antes do `supabase db push`, rodar `supabase migration list` e conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório. Se ela estiver no remoto, o push pode ser recusado.
-- O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz do repositório a partir do #37. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
-- Issues que esperam decisão do usuário: #6 a #10 (provedor de clima, gateway de pagamento, PIX, uniforme e push), #11 (premissas dos parâmetros) e #21 (PDF assinado no gov.br).
-- Issues do app Flutter (#4, #26 a #35) e do validador (#20, #23, #24) dependem da branch `feat/validador-contratos`, que não está no GitHub (Issue #20).
+### O que está na `main`
+
+- Migrations de 2, 10 e 14 de dezembro de 2026, até `20261214000200_realtime_notificacoes.sql`.
+- Em 14 de dezembro de 2026 entraram os PRs #37 (taxa de 15%, seguro do turno, estado online e match), #40 (CI), #41 (`AGENTS.md` novo), #43 (`documento_disponivel`), #44 (tabela e bucket `contratos`), #46 (`ENDPOINTS_PLAN.md` reescrito e SQL solto removido), #47 (`notificacoes` no Realtime) e #48 (modelo de Issue de dúvida). Eles fecharam as Issues #12, #18, #19, #22, #25, #36, #38, #39 e #45.
+- A CI (`.github/workflows/ci.yml`) roda os 9 testes de `supabase/snippets/` em cada PR e em cada push na `main`. Na `main` passam 221 verificações.
+- A seed usa CPF e CNPJ com dígito verificador certo: João 123.456.789-09, Maria 987.654.321-00, Padaria Central 12.345.678/0001-95.
+- Nenhuma migration de dezembro foi aplicada no projeto remoto do Supabase.
+
+### PR aberto
+
+- #50 (Issue #49): `documento_disponivel` só para o documento da própria conta, sem `anon`, com limite de 5 consultas por 60 minutos por usuário (`parametros_plataforma`). Gravar CPF ou CNPJ pelo app conta no limite. O `signUp` com documento de outra conta passa a criar a conta com o documento `NULL`, e a conferência vai para depois do login. CI verde, 226 verificações. Espera o usuário aprovar o merge. Depois do merge, a Issue #28 (cadastro no app) precisa trocar "conferir antes do `signUp`" por "conferir depois do login".
+
+### Próximas tarefas, em ordem
+
+1. Merge do #50, quando o usuário aprovar.
+2. Issue #42 (CNPJ alfanumérico). Dá para fazer neste repositório. Começar depois do merge do #50, porque mexe em `documento_disponivel`, `interno.documento_valido` e `interno.documento_normalizado`.
+3. Issue #5 (migrations no remoto). Rodar `supabase migration list`, conferir a migration `20260910010530`, que apareceu no histórico de um banco local e não existe no repositório (se estiver no remoto, `supabase migration repair --status reverted 20260910010530`), e só então `supabase db push`, com confirmação do usuário. Depois, revisar à mão as vagas antigas com urgência somada em `valor_pagamento`.
+4. Issue #20. A branch `feat/validador-contratos` (validador Python e app Flutter) não está no GitHub nem na máquina do trabalho. Quem tem a branch sobe `backend/validador/` e `frontend/` numa branch nova a partir da `main`. As Issues #21, #23, #24 e #26 a #35 dependem dela.
+5. Decisões do usuário: #6 (API de clima), #7 (gateway de pagamento), #8 (PIX), #9 (uniforme), #10 (push), #11 (premissas dos parâmetros), #21 (PDF assinado no gov.br) e #34 (texto do seguro, pela Hikari).
+
+O texto completo de cada Issue está no GitHub (`gh issue view N`).
+
+### Como retomar numa máquina nova
+
+```bash
+git checkout main && git pull
+gh pr list && gh issue list
+npx -y supabase@2.106.0 --version   # CLI usada nos testes e na CI
+```
+
+Para rodar os testes sem apagar dados locais, copie `supabase/` para outra pasta, troque o `project_id` do `config.toml` (ex.: `teste88`), rode `npx -y supabase@2.106.0 db start` nessa cópia e execute os `teste_*.sql` com `docker exec -i supabase_db_teste88 psql -U postgres -v ON_ERROR_STOP=1 < arquivo`. Depois, `npx -y supabase@2.106.0 stop --no-backup` na cópia. A CI faz o mesmo em cada PR.
+
+### Arquivos na raiz
+
+O documento oficial de alinhamento do MVP (`88free - Resumo para Gabriel e Cauã.pdf`) e a planilha de acompanhamento (`88free - Acompanhamento - Gabriel.xlsx`) ficam na raiz. O PDF é a fonte das regras de taxa, match e seguro. O repositório é público, então esses arquivos também são.
 
 ## Estrutura
 
