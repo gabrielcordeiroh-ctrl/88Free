@@ -78,6 +78,9 @@ Cada verificação aprovada aparece como `NOTICE: OK`. Uma falha interrompe o ar
 | `teste_04_ponto_hora_extra_pagamento.sql` | Ponto digital, hora extra, pagamento, avaliações |
 | `teste_05_clima.sql` | Adicional de clima |
 | `teste_06_saque_uniforme.sql` | Saque, janelas, uniforme e benefício |
+| `teste_07_taxa_seguro_match.sql` | Taxa de intermediação, repasse da urgência, seguro do turno e match |
+
+A CI (`.github/workflows/ci.yml`) roda todos esses arquivos em cada PR e em cada push na `main`, com a Supabase CLI 2.106.0. Um `FALHOU` reprova o PR.
 
 ## Deploy
 
