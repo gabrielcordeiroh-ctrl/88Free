@@ -24,6 +24,7 @@ Este repositório contém o backend: um projeto Supabase com PostgreSQL 17, regr
 ├── README.md
 ├── Documentação_88_free/
 │   ├── DOCUMENTACAO_BANCO_88FREE.md   referência do banco
+│   ├── ENDPOINTS_PLAN.md              chamadas do app ao Supabase
 │   └── ALTERACOES_2026-12-02.md       mudanças da revisão de dezembro
 └── supabase/
     ├── config.toml                    configuração do Supabase local
@@ -109,4 +110,5 @@ Os detalhes estão em [DOCUMENTACAO_BANCO_88FREE.md](Documentação_88_free/DOCU
 | Documento | Conteúdo |
 |---|---|
 | [DOCUMENTACAO_BANCO_88FREE.md](Documentação_88_free/DOCUMENTACAO_BANCO_88FREE.md) | Modelo de dados, permissões, regras, funções RPC e parâmetros |
+| [ENDPOINTS_PLAN.md](Documentação_88_free/ENDPOINTS_PLAN.md) | Chamadas do app Flutter ao Supabase, com exemplos em Dart |
 | [ALTERACOES_2026-12-02.md](Documentação_88_free/ALTERACOES_2026-12-02.md) | Correções e funcionalidades da revisão de dezembro de 2026 e impacto no app |
